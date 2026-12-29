@@ -47,6 +47,24 @@ export function expire(db, now = Date.now()) {
   })
 }
 
+// Once a guest session ends, nobody can manage its holds. Members can always sign in again.
+export function closeEndedGuests(db) {
+  const ended = db.prepare(`SELECT id FROM users
+    WHERE handle IS NULL
+      AND id IN (SELECT owner FROM orders WHERE status='Reserved' UNION SELECT owner FROM appointments)
+      AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.owner=users.id AND expires>?)`)
+  const now = Date.now()
+  if (!ended.get(now)) return
+  atomic(db, () => {
+    const reservations = db.prepare("SELECT * FROM orders WHERE owner=? AND status='Reserved'")
+    const clearVisits = db.prepare('DELETE FROM appointments WHERE owner=?')
+    for (const guest of ended.all(now)) {
+      for (const row of reservations.all(guest.id)) release(db, row, 'Cancelled')
+      clearVisits.run(guest.id)
+    }
+  })
+}
+
 export function history(db, owner) {
   return db
     .prepare('SELECT * FROM orders WHERE owner=? ORDER BY rowid DESC')

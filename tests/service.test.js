@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
 import { app } from '../server/http.js'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -36,7 +37,7 @@ test('checkout persists after restart and logout restricts receipt visibility', 
   }
   const body = { items: [{ id: 1, qty: 1 }], method: 'Delivery', request: 'one-unique-request' }
   await call('orders', body, 401)
-  await call('guest', {})
+  const visitor = await call('guest', {})
   const guest = shopper
   shopper = 'visitor'
   for (const op of ['guest', 'orders', 'cancel', 'visit', 'review', 'logout']) {
@@ -49,6 +50,37 @@ test('checkout persists after restart and logout restricts receipt visibility', 
   await open()
   const after = await call('store')
   assert.deepEqual(after.orders, [receipt])
+  const visit = { product: 1, starts: after.slots[0] }
+  await call('visit', visit)
+  const signedOut = await call('logout', {})
+  assert.deepEqual(signedOut.orders, [])
+  assert.deepEqual(signedOut.products, visitor.products)
+  assert.ok(signedOut.slots.includes(visit.starts))
+
+  // Member logout preserves holds. A failed login must also preserve the active guest's holds.
+  const credentials = { handle: 'shopper', password: 'testing-guest-holds' }
+  await call('register', credentials)
+  const member = await call('orders', body)
+  assert.deepEqual((await call('logout', {})).products, member.products)
+  await call('guest', {})
+  await call('orders', body)
+  await call('visit', visit)
+  await call('login', { ...credentials, password: 'wrong-password' }, 401)
+  assert.equal((await call('store')).mine.length, 1)
+  const loggedIn = await call('login', credentials)
+  assert.deepEqual(loggedIn.orders, member.orders)
+  assert.deepEqual(loggedIn.products, member.products)
+  assert.ok(loggedIn.slots.includes(visit.starts))
+
   await call('logout', {})
-  assert.deepEqual((await call('store')).orders, [])
+  await call('guest', {})
+  await call('orders', body)
+  await call('visit', visit)
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.exec('UPDATE sessions SET expires=0')
+  db.close()
+  const expired = await call('store')
+  assert.equal(expired.user, null)
+  assert.deepEqual(expired.products, member.products)
+  assert.ok(expired.slots.includes(visit.starts))
 })

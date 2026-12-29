@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { check, database, current, digest, products, signIn } from './db.js'
-import { setupOrders, expire, history, place, cancel } from './orders.js'
+import { setupOrders, expire, closeEndedGuests, history, place, cancel } from './orders.js'
 import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
@@ -75,6 +75,7 @@ export function app(file, dev) {
       let shopper = current(db, token)
       const snapshot = () => {
         expire(db)
+        closeEndedGuests(db)
         return {
           ...catalog,
           products: products(db),
@@ -119,6 +120,7 @@ export function app(file, dev) {
         return send(200, snapshot())
       }
       check(shopper, 'Your session expired. Please sign in again.', 401)
+      closeEndedGuests(db)
       let receipt
       if (action === 'orders') receipt = place(db, shopper.id, data)
       else if (action === 'cancel') receipt = cancel(db, shopper.id, data.id)

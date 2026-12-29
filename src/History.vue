@@ -13,7 +13,7 @@ function cancel(action, data) {
 <template>
   <section class="stack">
     <template v-if="store.user && !store.user.handle">
-      <p>Guest history is available only during this session.</p>
+      <p>Guest reservations and visits are cancelled when this session ends.</p>
       <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
     </template>
     <article v-for="visit in store.mine" :key="visit.starts" class="block stack">

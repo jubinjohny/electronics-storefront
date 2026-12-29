@@ -24,7 +24,7 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 2. Select **Compare** on two products. Open the comparison, check the specifications, then choose a product to inspect its gallery. Use Escape, the close button or the backdrop to dismiss a dialog.
 3. Choose a visit time and check **Orders**. Reschedule or cancel there. The store shares a single appointment calendar across customers. Slots use the server’s local time, Monday to Saturday over the next seven days.
 4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Both pickup and delivery holds expire after 72 hours. Orders shows the deadline in local time. The server releases expired inventory before showing stock or processing checkout, including after a restart. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
-5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Signing in to an existing account transfers the basket and selections but ends access to guest receipts and visits. Use test credentials only.
+5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Ending a guest session, letting it expire or signing in to an existing account cancels active guest reservations and releases demo times. Signing in transfers the basket and selections. Members can sign out without losing reservations. Use test credentials only.
 
 ## Data and scope
 

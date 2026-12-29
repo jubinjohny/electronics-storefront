@@ -1,9 +1,15 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { store, open, identify, busy, notify, run } from './shop.js'
 const create = ref(!!store.user && !store.user.handle),
   handle = ref(''),
-  password = ref('')
+  password = ref(''),
+  confirmEnd = ref(false)
+const guestHolds = computed(
+  () =>
+    !store.user?.handle &&
+    (store.mine.length || store.orders.some((order) => order.status === 'Reserved')),
+)
 function submit() {
   run(async () => {
     await identify(create.value ? 'register' : 'login', {
@@ -15,6 +21,10 @@ function submit() {
   })
 }
 function logout() {
+  if (guestHolds.value && !confirmEnd.value) {
+    confirmEnd.value = true
+    return
+  }
   run(async () => {
     await identify('logout')
     open('')
@@ -28,10 +38,16 @@ function logout() {
       <h3>{{ store.user.handle || 'Guest session' }}</h3>
       <button class="action" @click="open('Orders')">Orders and visits</button>
       <p v-if="!store.user.handle">
-        Guest reservations stay in this session. Signing out ends access to them.
+        Ending this guest session cancels active reservations and visits.
       </p>
       <button :disabled="busy" class="soft" @click="logout">
-        {{ store.user.handle ? 'Sign out' : 'End guest session' }}
+        {{
+          store.user.handle
+            ? 'Sign out'
+            : confirmEnd && guestHolds
+              ? 'Cancel holds and end session'
+              : 'End guest session'
+        }}
       </button>
     </template>
     <form v-if="!store.user?.handle" class="stack" @submit.prevent="submit">
@@ -40,8 +56,8 @@ function logout() {
         Your new account keeps this guest session’s reservations, visits and cart.
       </p>
       <p v-else-if="store.user">
-        Signing in moves this cart to your existing account and ends access to guest reservations
-        and visits.
+        Signing in moves this cart to your existing account and cancels guest reservations and
+        visits.
       </p>
       <p>Your username appears beside reviews. Use a test password on this local demo.</p>
       <label
@@ -62,6 +78,9 @@ function logout() {
           minlength="10"
           maxlength="128"
       /></label>
+      <label class="row" v-if="!create && guestHolds">
+        <input type="checkbox" required /> Cancel guest reservations and visits when I sign in
+      </label>
       <button class="action" :disabled="busy">{{ create ? 'Create account' : 'Sign in' }}</button>
       <button type="button" class="text" @click="create = !create">
         {{ create ? 'Already registered? Sign in' : 'Create an account' }}
