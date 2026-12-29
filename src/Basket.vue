@@ -1,0 +1,32 @@
+<script setup>
+import {ref} from 'vue'
+import {Minus,Plus,Trash2} from '@lucide/vue'
+import {store,bag,busy,lines,quantity,picture,total,currency,checkout,run,open} from './shop.js'
+const method=ref('Pickup')
+</script>
+<template>
+  <section class="stack">
+    <template v-if="lines.length">
+      <article class="line" v-for="p in lines" :key="p.id">
+        <img :src="picture(p.id)" alt="">
+        <div>
+          <button class="text" @click="open('Details',p.id)">{{p.name}}</button>
+          <div class="row">
+            <button class="icon" :aria-label="'Decrease '+p.name" :disabled="busy||p.qty===1" @click="quantity(p,p.qty-1)"><Minus/></button>
+            <strong>{{p.qty}}</strong>
+            <button class="icon" :aria-label="'Increase '+p.name" :disabled="busy||p.qty>=p.stock" @click="quantity(p,p.qty+1)"><Plus/></button>
+            <button class="icon" :aria-label="'Remove '+p.name" :disabled="busy" @click="quantity(p,0)"><Trash2/></button>
+          </div>
+          <p v-if="p.qty>p.stock" class="error">Only {{p.stock}} available. Reduce the quantity or remove this item.</p>
+        </div>
+        <b>{{currency(p.price*p.qty)}}</b>
+      </article>
+      <label>Handoff<select v-model="method" :disabled="busy" @change="bag.request=''"><option>Pickup</option><option>Delivery</option></select></label>
+      <div class="row spread"><b>Subtotal · CAD</b><h3>{{currency(total)}}</h3></div>
+      <p>Simulated checkout. No charges, taxes or real deliveries.</p>
+      <button class="action" :disabled="busy||lines.some(p=>p.qty>p.stock)" @click="run(()=>checkout(method))">{{busy?'Saving…':'Confirm reservation'}}</button>
+      <button v-if="!store.user?.handle" class="text" @click="open('Account')">Sign in to keep your history</button>
+    </template>
+    <template v-else><h3>Your cart is empty</h3><button class="action" @click="open('')">Keep browsing</button></template>
+  </section>
+</template>
