@@ -20,3 +20,6 @@ pnpm-debug.log*
 *.ntvs*
 *.njsproj
 *.sw?
+
+# Private local store state
+.data/

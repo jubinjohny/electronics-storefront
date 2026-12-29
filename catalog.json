@@ -1,0 +1,86 @@
+{
+  "brand": "Device Supply",
+  "label": "Phones & laptops",
+  "mode": "devices",
+  "port": 4182,
+  "pitch": "Make room for better tools.",
+  "subtitle": "From a pocket camera to a mobile studio. Compare the details that matter to you.",
+  "units": [
+    "Display",
+    "Storage",
+    "Memory",
+    "Finish"
+  ],
+  "products": [
+    {
+      "id": 1,
+      "name": "Camera Phone",
+      "kind": "Phones",
+      "price": 89900,
+      "stock": 12,
+      "description": "A dual-camera phone with a bright display and room for your entire photo library.",
+      "specs": [
+        "6.5″",
+        "512 GB",
+        "12 GB",
+        "Lagoon"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Travel Phone",
+      "kind": "Phones",
+      "price": 64900,
+      "stock": 4,
+      "description": "Two SIM slots and space for offline maps make this an easy travel companion.",
+      "specs": [
+        "6.3″",
+        "256 GB",
+        "8 GB",
+        "Apricot"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Compact Phone",
+      "kind": "Phones",
+      "price": 44900,
+      "stock": 19,
+      "description": "Lightweight, pocket-friendly and ready for music on the way to work.",
+      "specs": [
+        "5.9″",
+        "128 GB",
+        "6 GB",
+        "Marine"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Studio Laptop",
+      "kind": "Laptops",
+      "price": 189900,
+      "stock": 5,
+      "description": "A wide display and dedicated graphics for editing video and building 3D scenes.",
+      "specs": [
+        "16″",
+        "1 TB",
+        "32 GB",
+        "Iris"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Travel Laptop",
+      "kind": "Laptops",
+      "price": 119900,
+      "stock": 7,
+      "description": "A compact keyboard and matte display for working on the move.",
+      "specs": [
+        "13″",
+        "512 GB",
+        "16 GB",
+        "Coral"
+      ]
+    }
+  ]
+}
