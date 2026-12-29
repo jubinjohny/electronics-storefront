@@ -59,7 +59,7 @@
                   font-weight: 700;
                 "
               >
-                Apple
+                PHONES AND LAPTOPS · DEMO
               </span>
             </div>
 

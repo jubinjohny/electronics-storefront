@@ -1,43 +1,41 @@
 <template>
-  <section class="carousel">
-    <!-- <div id="webshop-hero-carousel" class="carousel slide" data-bs-ride="carousel">
-    <ol class="carousel-indicators">
-      <li data-bs-target="#webshop-hero-carousel" class="active" data-bs-slide-to="0"></li>
-      <li data-bs-target="#webshop-hero-carousel" data-bs-slide-to="1"></li>
-      <li data-bs-target="#webshop-hero-carousel" data-bs-slide-to="2"></li>
-    </ol> -->
-    <div class="carousel-inner">
-      <div class="carousel-item active">
-        <img
-          class="img-fluid"
-          src="@/assets/iphone13.gif"
-          width="100%"
-          alt="First slide"
-        />
-      </div>
+  <section class="intro">
+    <div>
+      <small>STUDENT PROJECT · DEMO CATALOG</small>
+      <h1>Phones and laptops</h1>
+      <p>Compare five fictional devices and try a simulated checkout.</p>
+      <router-link to="/product">Explore the camera phone →</router-link>
     </div>
-    <!-- </div> -->
+    <img src="/assets/item-1-1.svg" alt="Illustration of the camera phone" />
   </section>
 </template>
 
-<script>
-export default {
-  name: "Carousel",
-};
-</script>
-
 <style scoped>
-.img-fluid {
-  min-width: 800px !important;
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding: 3rem 8%;
+  background: #13263b;
+  color: #fff;
+  text-align: left;
 }
-ol.carousel-indicators li {
-  background-color: white;
-  height: 20px;
-  width: 20px;
-  border-radius: 30px;
-  border: 0.6px solid black;
+.intro div {
+  flex: 1 1 20rem;
 }
-ol.carousel-indicators li.active {
-  background: #dbf0fa;
+.intro small,
+.intro a {
+  color: #86efcb;
+}
+.intro h1 {
+  font-size: clamp(2.2rem, 5vw, 4.25rem);
+  font-weight: 700;
+  margin: 1rem 0;
+}
+.intro img {
+  width: min(100%, 26rem);
+  border-radius: 1rem;
 }
 </style>

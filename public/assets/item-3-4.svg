@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520">
+<defs><linearGradient id="paint" x2="0.25" y2="1"><stop stop-color="#b1eadc"/><stop offset="1" stop-color="#138e88"/></linearGradient><linearGradient id="window" x2="0.25" y2="1"><stop stop-color="#9ae1ea"/><stop offset="1" stop-color="#283753"/></linearGradient><linearGradient id="back" x2="0.25" y2="1"><stop stop-color="#f5faff"/><stop offset="1" stop-color="#dfe9f1"/></linearGradient></defs>
+<rect x="0" y="0" width="720" height="520" rx="0" fill="url(#back)"/><circle cx="359" cy="250" r="214" fill="#b1eadc66"/><path d="M30 392H690" fill="none" stroke="#c9d7e4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="360" cy="421" rx="257" ry="17" fill="#243b5a1a"/>
+<g transform="translate(-160 33) scale(1.48)">
+<rect x="261" y="69" width="200" height="388" rx="31" fill="#7894af"/><rect x="264" y="69" width="192" height="382" rx="28" fill="url(#paint)"/><rect x="276" y="85" width="58" height="112" rx="27" fill="#13263b"/><circle cx="305" cy="116" r="20" fill="#7894af"/><circle cx="305" cy="116" r="15" fill="#203752"/><circle cx="310" cy="110" r="5" fill="#88c3d4"/><circle cx="305" cy="165" r="20" fill="#7894af"/><circle cx="305" cy="165" r="15" fill="#203752"/><circle cx="310" cy="159" r="5" fill="#88c3d4"/><circle cx="354" cy="109" r="10" fill="#fafcff"/><rect x="455" y="155" width="6" height="65" rx="3" fill="#7894af"/>
+</g>
+
+</svg>

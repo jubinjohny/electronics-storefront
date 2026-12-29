@@ -10,7 +10,7 @@
               <span
                 style="font-size: 28px; font-weight: 700; font-family: Amaranth"
               >
-                G5Shopping
+                Device Store
               </span>
             </b-navbar-brand>
 
@@ -39,7 +39,7 @@
                   style="padding: 0px 180px 0px 0px"
                 >
                   <template #button-content>
-                    <b-img src="/assets/icon-cart.svg" alt=""></b-img>
+                    <b-img src="/assets/icon-cart.svg" width="23" alt="Cart"></b-img>
                     <span class="cart-count">
                       {{ cartItemsCount }}
                     </span>
@@ -100,7 +100,7 @@
                             </div>
                             <div class="col-1 px-1">
                               <span @click="deleteItem(item, index)">
-                                <img src="/assets/icon-delete.svg" alt="" />
+                                <img src="/assets/icon-delete.svg" width="18" alt="Remove" />
                               </span>
                             </div>
                           </div>
@@ -180,7 +180,7 @@
               <span
                 style="font-size: 24px; font-weight: 700; font-family: Amaranth"
               >
-                G5Shopping
+                Device Store
               </span>
             </b-navbar-brand>
 
@@ -195,7 +195,7 @@
                   no-caret
                 >
                   <template #button-content>
-                    <b-img src="/assets/icon-cart.svg" alt=""></b-img>
+                    <b-img src="/assets/icon-cart.svg" width="23" alt="Cart"></b-img>
                     <span class="cart-count">
                       {{ cartItemsCount }}
                     </span>
@@ -255,7 +255,7 @@
                             </div>
                             <div class="col-1 px-1">
                               <span @click="deleteItem(item, index)">
-                                <img src="/assets/icon-delete.svg" alt="" />
+                                <img src="/assets/icon-delete.svg" width="18" alt="Remove" />
                               </span>
                             </div>
                           </div>
@@ -369,19 +369,6 @@ export default {
   },
   data() {
     return {
-      title: "Fall Limited Edition G5Shopping",
-      price: "125.000",
-      count: 1,
-      mainImage: "/assets/image-product-1.jpg",
-      images: [
-        "/assets/image-product-1.jpg",
-        "/assets/image-product-2.jpg",
-        "/assets/image-product-3.jpg",
-        "/assets/image-product-4.jpg",
-      ],
-
-      mainCategory: "Collections",
-      categories: ["Collections", "Men", "Women", "About", "Contact"],
       cartItems: [],
       loginImage: "./assets/image-avatar-pre-login.svg",
       user: "Guest",
@@ -394,27 +381,27 @@ export default {
         {
           path: "/product",
           component: ProductPage,
-          name: "iPhone 14",
+          name: "Camera Phone",
         },
         {
           path: "/product2",
           component: ProductPage2,
-          name: "iPhone 13",
+          name: "Travel Phone",
         },
         {
           path: "/product3",
           component: ProductPage3,
-          name: "iPhone 12",
+          name: "Compact Phone",
         },
         {
           path: "/product4",
           component: ProductPage4,
-          name: "Macbook Pro M2",
+          name: "Studio Laptop",
         },
         {
           path: "/product5",
           component: ProductPage5,
-          name: "Macbook Pro M1",
+          name: "Travel Laptop",
         },
         {
           path: "/about",

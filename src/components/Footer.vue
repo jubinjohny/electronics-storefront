@@ -1,112 +1,35 @@
 <template>
-  <footer class="footer_area">
-    <div class="container">
-      <div class="row justify-content-between">
-        <div class="col-3 col-xl-2 col-lg-3 col-md-3 col-sm-3">
-          <div class="footer-widget">
-            <div class="footer-title">Navigate</div>
-            <ul class="list-unstyled">
-              <router-link to="/About"><li>About Us</li></router-link>
-              <router-link to="/"><li>Blog</li></router-link>
-              <router-link to="/"><li>Contact Us</li></router-link>
-              <router-link to="/"><li>Sitemap</li></router-link>
-            </ul>
-          </div>
-        </div>
-
-        <div class="col-3 col-xl-2 col-lg-3 col-md-3 col-sm-3">
-          <div class="footer-widget">
-            <div class="footer-title">Collection</div>
-            <ul class="list-unstyled">
-              <router-link to="/products"><li>New arrivals</li></router-link>
-              <router-link to="/products"><li>Featured</li></router-link>
-              <router-link to="/products"><li>Catalog</li></router-link>
-              <router-link to="/products"><li>Brands</li></router-link>
-            </ul>
-          </div>
-        </div>
-
-        <div class="col-3 col-xl-2 col-lg-3 col-md-3 col-sm-3">
-          <div class="footer-widget">
-            <div class="footer-title">Catagories</div>
-            <ul class="list-unstyled">
-              <router-link to="/product4"><li>Macbooks</li></router-link>
-              <router-link to="/product"><li>iPhones</li></router-link>
-              <router-link to="/products"><li>AirPods</li></router-link>
-              <router-link to="/products"><li>iPads</li></router-link>
-            </ul>
-          </div>
-        </div>
-
-        <div
-          class="col-12 col-xl-6 col-lg-3 col-md-3 col-sm-12 text-left text-md-right pb-5"
-        >
-          <div class="footer-widget">
-            <h4>545 Woolwitch St,</h4>
-            <h4>Waterloo, Ontario N3J5Y6</h4>
-            <a href="mailto:info@g5shopping.com">info@g5shopping.com</a>
-            <h6>+1 437 929 5262</h6>
-          </div>
-        </div>
-      </div>
-
-      <div class="row justify-content-between">
-        <div class="col-xl-7 col-lg-6 col-md-6 col-sm-6 col-6">
-          <div class="tiny-footer">
-            <p>Copyright © All Rights Reserved 2022</p>
-          </div>
-        </div>
-        <div class="col-4 col-xl-4 col-lg-4 col-md-4 col-sm-4 text-right">
-          <div class="social-info">
-            <strong>Get social</strong>
-            <img class="twitter" src="@/assets/twitter.png" />
-            <img class="pinterest" src="@/assets/pinterest.png" />
-            <img class="facebook" src="@/assets/facebook.png" />
-            <img class="instagram" src="@/assets/insta.png" />
-          </div>
-        </div>
-      </div>
-    </div>
+  <footer>
+    <nav aria-label="Footer">
+      <router-link to="/">Home</router-link>
+      <router-link to="/product">Camera Phone</router-link>
+      <router-link to="/product2">Travel Phone</router-link>
+      <router-link to="/product3">Compact Phone</router-link>
+      <router-link to="/product4">Studio Laptop</router-link>
+      <router-link to="/product5">Travel Laptop</router-link>
+      <router-link to="/about">About the demo</router-link>
+    </nav>
+    <p>Demo only. No payments or deliveries.</p>
+    <small>Copyright © All Rights Reserved 2022</small>
   </footer>
 </template>
 
-<script>
-export default {
-  name: "Footer",
-};
-</script>
-
 <style scoped>
-.footer_area {
-  position: relative;
-  z-index: 1;
-  color: #2c3539;
-  background-color: #d4d1ff;
+footer {
+  padding: 2rem;
+  background: #13263b;
+  color: #fff;
 }
-
-.footer-widget {
-  padding-top: 60px;
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
 }
-
-.footer-title {
-  padding-bottom: 20px;
-  font-weight: bold;
+a {
+  color: #86efcb;
 }
-
-.list-unstyled a {
-  text-decoration: none;
-}
-
-.list-unstyled a li {
-  color: #2c3e50;
-  margin-bottom: 10px;
-}
-
-.social-info > img {
-  padding-left: 10px;
-}
-
-.social-info > img:hover {
-  opacity: 0.7;
+p {
+  margin: 1.5rem 0 0;
 }
 </style>

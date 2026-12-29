@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520">
+<defs><linearGradient id="paint" x2="0.25" y2="1"><stop stop-color="#ffafaa"/><stop offset="1" stop-color="#b83e60"/></linearGradient><linearGradient id="window" x2="0.25" y2="1"><stop stop-color="#9ae1ea"/><stop offset="1" stop-color="#283753"/></linearGradient><linearGradient id="back" x2="0.25" y2="1"><stop stop-color="#f5faff"/><stop offset="1" stop-color="#dfe9f1"/></linearGradient></defs>
+<rect x="0" y="0" width="720" height="520" rx="0" fill="url(#back)"/><circle cx="359" cy="250" r="214" fill="#ffafaa66"/><path d="M30 392H690" fill="none" stroke="#c9d7e4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="360" cy="421" rx="257" ry="17" fill="#243b5a1a"/>
+<g transform="rotate(-9 360 260)">
+<rect x="114" y="99" width="494" height="304" rx="20" fill="#7894af"/><rect x="117" y="99" width="486" height="298" rx="17" fill="#13263b"/><rect x="126" y="110" width="468" height="274" rx="11" fill="url(#window)"/><clipPath id="screen"><rect x="126" y="110" width="468" height="274" rx="11" fill="#fafcff"/></clipPath><g clip-path="url(#screen)"><circle cx="357" cy="351" r="192" fill="url(#paint)"/><circle cx="480" cy="378" r="166" fill="#13263baa"/><circle cx="388" cy="219" r="64" fill="#fafcffc0"/><circle cx="413" cy="204" r="62" fill="#203752cf"/></g><circle cx="360" cy="105" r="3" fill="#7894af"/><path d="M60 398H660Q654 422 631 422H89Q66 422 60 398Z" fill="#7894af" stroke="#203752" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="294" y="398" width="132" height="10" rx="4" fill="#203752"/>
+</g>
+
+</svg>
