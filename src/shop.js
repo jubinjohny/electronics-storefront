@@ -196,5 +196,5 @@ export async function checkout() {
   bag.cart = {}
   bag.request = ''
   open('Orders')
-  notify('Reservation ' + receipt.id.slice(0, 8) + ' saved.')
+  notify('Reservation ' + receipt.id.slice(0, 8) + ' · ' + receipt.status)
 }

@@ -68,7 +68,7 @@ import {
         <b>Subtotal · CAD</b>
         <h3>{{ currency(total) }}</h3>
       </div>
-      <p>Simulated checkout. No charges, taxes or real deliveries.</p>
+      <p>Items are held for {{ store.holdHours }} hours. No charges, taxes or real deliveries.</p>
       <button
         class="action"
         :disabled="busy || (!bag.request && lines.some((p) => p.qty > p.stock))"

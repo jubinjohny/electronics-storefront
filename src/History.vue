@@ -4,9 +4,9 @@ import { store, open, time, currency, busy, request, run, notify, visitName } fr
 const confirm = ref('')
 function cancel(action, data) {
   run(async () => {
-    await request(action, data)
+    const { receipt } = await request(action, data)
     confirm.value = ''
-    notify('Cancellation saved')
+    notify(receipt?.status === 'Expired' ? 'This reservation already expired.' : 'Cancellation saved')
   })
 }
 </script>
@@ -39,7 +39,8 @@ function cancel(action, data) {
         <strong>#{{ order.id.slice(0, 8) }}</strong
         ><small>{{ order.status }} · {{ order.method }}</small>
       </div>
-      <p>{{ time(order.created) }}</p>
+      <p>Placed {{ time(order.created) }}</p>
+      <b v-if="order.status === 'Reserved'">Held until {{ time(order.expires) }}</b>
       <div v-for="line in order.lines" class="row spread" :key="line.id">
         <span>{{ line.qty }} × {{ line.name }}</span
         ><b>{{ currency(line.qty * line.price) }}</b>

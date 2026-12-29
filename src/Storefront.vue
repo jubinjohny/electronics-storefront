@@ -95,6 +95,13 @@ onMounted(() => {
   window.addEventListener('focus', refresh)
 })
 onUnmounted(() => window.removeEventListener('focus', refresh))
+watch(() => store.orders, (orders, previous, onCleanup) => {
+  const deadlines = orders.filter((o) => o.status === 'Reserved').map((o) => Date.parse(o.expires))
+  if (!deadlines.length) return
+  const delay = Math.max(1000, Math.min(...deadlines) - Date.now() + 100)
+  const timer = window.setTimeout(refresh, delay)
+  onCleanup(() => window.clearTimeout(timer))
+})
 watch(panel, async (name) => {
   await nextTick()
   if (!name) {

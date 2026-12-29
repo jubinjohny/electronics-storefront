@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { check, database, current, digest, products, signIn } from './db.js'
-import { setupOrders, history, place, cancel } from './orders.js'
+import { setupOrders, expire, history, place, cancel } from './orders.js'
 import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
@@ -73,14 +73,17 @@ export function app(file, dev) {
           .find((x) => x.startsWith(cookie + '='))
           ?.split('=')[1] || ''
       let shopper = current(db, token)
-      const snapshot = () => ({
-        ...catalog,
-        products: products(db),
-        reviews: reviews(db),
-        user: shopper || null,
-        orders: shopper ? history(db, shopper.id) : [],
-        ...schedule(db, shopper?.id || ''),
-      })
+      const snapshot = () => {
+        expire(db)
+        return {
+          ...catalog,
+          products: products(db),
+          reviews: reviews(db),
+          user: shopper || null,
+          orders: shopper ? history(db, shopper.id) : [],
+          ...schedule(db, shopper?.id || ''),
+        }
+      }
       if (req.method === 'GET' && path === '/api/store') return send(200, snapshot())
       check(req.method === 'POST', 'Not found.', 404)
       check(

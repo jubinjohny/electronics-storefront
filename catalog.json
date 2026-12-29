@@ -3,6 +3,7 @@
   "label": "Phones & laptops",
   "mode": "devices",
   "port": 4182,
+  "holdHours": 72,
   "pitch": "Make room for better tools.",
   "subtitle": "From a pocket camera to a mobile studio. Compare the details that matter to you.",
   "units": [
