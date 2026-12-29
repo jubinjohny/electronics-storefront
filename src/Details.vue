@@ -77,7 +77,7 @@ function publish() {
       </button>
     </div>
     <div class="row spread">
-      <h2>{{ p.name }}</h2>
+      <b>{{ p.kind }} · {{ p.specs[3] }}</b>
       <b>{{ currency(p.price) }}</b>
     </div>
     <p>{{ p.description }}</p>

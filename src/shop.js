@@ -10,7 +10,6 @@ export const store = reactive({
   slots: [],
   orders: [],
 })
-export const vehicles = catalog.mode === 'vehicles'
 export const currency = (cents) =>
   (cents / 100).toLocaleString('en-CA', {
     style: 'currency',
@@ -25,7 +24,7 @@ export const time = (iso) =>
     hour: 'numeric',
     minute: '2-digit',
   })
-export const visitName = vehicles ? 'test drive' : 'store demo'
+export const visitName = 'store demo'
 export const picture = (id, n = 1) => '/assets/item-' + id + '-' + n + '.svg'
 export const busy = ref(false),
   problem = ref(''),

@@ -1,24 +1,24 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowRight,
+  Smartphone,
+  Laptop,
+  LayoutGrid,
+  SlidersHorizontal,
   Check,
-  ChevronRight,
   Heart,
   UserRound,
   ShoppingBag,
   Package,
   Search,
-  Plus,
+  ShoppingCart,
   X,
   Star,
   ArrowLeftRight,
-  Zap,
   Layers,
 } from '@lucide/vue'
 import {
   store,
-  vehicles,
   bag,
   current,
   selected,
@@ -42,11 +42,29 @@ import Account from './Account.vue'
 import History from './History.vue'
 import Details from './Details.vue'
 import Compare from './Compare.vue'
+const refine = ref(null)
 const dialog = ref(null),
   query = ref(''),
   category = ref('All'),
   sort = ref('Featured'),
   savedOnly = ref(false)
+const ceiling = ref(0),
+  storage = ref(''),
+  available = ref(false)
+const facetCount = computed(
+  () => [ceiling.value, storage.value, available.value].filter(Boolean).length,
+)
+const capacities = [...new Set(store.products.map((p) => p.specs[1]))].sort(
+  (a, b) => toGB(a) - toGB(b),
+)
+function toGB(text) {
+  return Number.parseFloat(text) * (text.endsWith('TB') ? 1000 : 1)
+}
+function clearFacets() {
+  ceiling.value = 0
+  available.value = false
+  storage.value = ''
+}
 const categories = computed(() => ['All', ...new Set(store.products.map((p) => p.kind))])
 const visible = computed(() => {
   const tokens = query.value.toLowerCase().trim().split(/\s+/)
@@ -55,6 +73,9 @@ const visible = computed(() => {
     return (
       (!savedOnly.value || bag.saved.includes(p.id)) &&
       (category.value === 'All' || p.kind === category.value) &&
+      (!ceiling.value || p.price <= ceiling.value * 100) &&
+      (!storage.value || p.specs[1] === storage.value) &&
+      (!available.value || p.stock > 0) &&
       tokens.every((t) => text.includes(t))
     )
   })
@@ -69,6 +90,7 @@ function changeComparison(event, id) {
   event.target.checked = bag.compare.includes(id)
 }
 function reset() {
+  clearFacets()
   query.value = ''
   category.value = 'All'
   sort.value = 'Featured'
@@ -92,17 +114,23 @@ function refresh() {
   run(() => request('store'))
 }
 onMounted(() => {
+  if (window.innerWidth < 800) refine.value.open = false
   refresh()
   window.addEventListener('focus', refresh)
 })
 onUnmounted(() => window.removeEventListener('focus', refresh))
-watch(() => store.orders, (orders, previous, onCleanup) => {
-  const deadlines = orders.filter((o) => o.status === 'Reserved').map((o) => Date.parse(o.expires))
-  if (!deadlines.length) return
-  const delay = Math.max(1000, Math.min(...deadlines) - Date.now() + 100)
-  const timer = window.setTimeout(refresh, delay)
-  onCleanup(() => window.clearTimeout(timer))
-})
+watch(
+  () => store.orders,
+  (orders, previous, onCleanup) => {
+    const deadlines = orders
+      .filter((o) => o.status === 'Reserved')
+      .map((o) => Date.parse(o.expires))
+    if (!deadlines.length) return
+    const delay = Math.max(1000, Math.min(...deadlines) - Date.now() + 100)
+    const timer = window.setTimeout(refresh, delay)
+    onCleanup(() => window.clearTimeout(timer))
+  },
+)
 watch(panel, async (name) => {
   await nextTick()
   if (!name) {
@@ -129,8 +157,16 @@ function backdrop(event) {
   <header class="mast">
     <div class="shell row spread">
       <a href="#" class="logo" aria-label="Home" @click.prevent="home"
-        ><span><Zap v-if="vehicles" /><Layers v-else /></span>{{ store.brand }}</a
+        ><Layers />{{ store.brand }}</a
       >
+      <label class="search">
+        <Search /><input
+          type="search"
+          v-model="query"
+          aria-label="Search products"
+          placeholder="Search phones and laptops"
+        />
+      </label>
       <nav class="row">
         <button class="tool" aria-label="Saved" :aria-pressed="savedOnly" @click="saved">
           <Heart /><span>Saved</span><b v-if="bag.saved.length">{{ bag.saved.length }}</b>
@@ -148,124 +184,138 @@ function backdrop(event) {
     </div>
   </header>
   <main class="shell">
-    <section class="hero">
-      <div class="hero-content">
-        <span class="label"
-          >{{ store.label }} · {{ store.products.length }}
-          {{ vehicles ? 'models' : 'devices' }}</span
-        >
-        <h1>{{ store.pitch }}</h1>
-        <p>{{ store.subtitle }}</p>
-        <button class="action" @click="browse">Shop the collection <ArrowRight /></button>
-      </div>
-      <button
-        class="feature"
-        :aria-label="'View featured ' + store.products[0].name"
-        @click="open('Details', 1)"
-      >
-        <img src="/showcase.svg" alt="" />
-        <span>{{ store.products[0].name }} <ChevronRight /></span>
-      </button>
-    </section>
-    <section id="collection">
-      <div class="row spread">
-        <h2>
-          {{ savedOnly ? 'Saved items' : 'The collection' }} <small>{{ visible.length }}</small>
-        </h2>
-        <div class="filters row">
-          <label class="search"
-            ><Search /><input
-              type="search"
-              placeholder="Search products"
-              aria-label="Search products"
-              v-model="query"
-          /></label>
+    <div class="workspace">
+      <aside class="facets">
+        <nav aria-label="Categories" class="categories">
+          <button
+            v-for="kind in categories"
+            :key="kind"
+            :aria-pressed="category === kind"
+            @click="category = kind"
+          >
+            <LayoutGrid v-if="kind === 'All'" /><Smartphone v-else-if="kind === 'Phones'" /><Laptop
+              v-else
+            />{{ kind }}
+          </button>
+        </nav>
+        <details ref="refine" class="refine" open>
+          <summary>
+            <SlidersHorizontal /> Filters <span v-if="facetCount">({{ facetCount }})</span>
+          </summary>
+          <div class="options">
+            <label
+              >Storage
+              <select v-model="storage">
+                <option value="">All sizes</option>
+                <option v-for="size in capacities" :key="size">{{ size }}</option>
+              </select>
+            </label>
+            <label
+              >Maximum price
+              <select v-model.number="ceiling">
+                <option value="0">Any price</option>
+                <option v-for="limit in [500, 750, 1000, 1500]" :value="limit" :key="limit">
+                  {{ currency(limit * 100) }}
+                </option>
+              </select>
+            </label>
+            <label class="stock-check row"
+              ><input v-model="available" type="checkbox" /> In stock only</label
+            >
+            <button class="text" :disabled="!facetCount" @click="clearFacets">Clear filters</button>
+          </div>
+        </details>
+        <button class="try" @click="open('Details', 1)">
+          <img src="/showcase.svg" alt="" />
+          <strong>Try a device</strong><span>Book a Camera Phone demo →</span>
+        </button>
+      </aside>
+      <section id="collection">
+        <div class="row spread page-heading">
+          <div>
+            <h1>
+              {{ savedOnly ? 'Saved devices' : category === 'All' ? 'Phones & laptops' : category }}
+            </h1>
+            <p aria-live="polite">
+              {{ visible.length }} {{ visible.length === 1 ? 'device' : 'devices' }} · Prices in CAD
+            </p>
+          </div>
           <select aria-label="Sort by" v-model="sort">
             <option>Featured</option>
             <option>Low price</option>
             <option>High price</option>
             <option>Top rated</option>
           </select>
+          <button class="text" v-if="savedOnly" @click="reset">Show all devices</button>
         </div>
-      </div>
-      <div class="row pills">
-        <button
-          v-for="kind in categories"
-          :key="kind"
-          :aria-pressed="category === kind"
-          @click="category = kind"
-        >
-          {{ kind }}
-        </button>
-        <button v-if="savedOnly" class="soft" @click="reset">Show all <X /></button>
-      </div>
-      <div v-if="problem && !panel" class="error" role="alert">
-        {{ problem }} <button @click="refresh">Refresh</button>
-      </div>
-      <div class="grid">
-        <article v-for="p in visible" :key="p.id" class="card">
-          <button class="photo" :aria-label="'See ' + p.name" @click="open('Details', p.id)">
-            <img :src="picture(p.id)" :alt="p.name" />
-          </button>
-          <button
-            class="icon heart"
-            :aria-pressed="bag.saved.includes(p.id)"
-            :aria-label="'Save ' + p.name"
-            @click="toggle('saved', p.id)"
-          >
-            <Heart />
-          </button>
-          <div class="content">
-            <div class="row spread">
-              <small>{{ p.kind }}</small
-              ><small v-if="rating(p.id)" class="row"><Star /> {{ rating(p.id) }}</small>
+        <div v-if="problem && !panel" class="error" role="alert">
+          {{ problem }} <button @click="refresh">Refresh</button>
+        </div>
+        <div class="grid">
+          <article v-for="p in visible" :key="p.id" class="card">
+            <button class="photo" :aria-label="'See ' + p.name" @click="open('Details', p.id)">
+              <img :src="picture(p.id)" :alt="p.name" />
+            </button>
+
+            <div class="content">
+              <div class="row">
+                <small>{{ p.kind }} / {{ p.specs[3] }}</small>
+                <small v-if="rating(p.id)" class="row"><Star />{{ rating(p.id) }}</small>
+              </div>
+              <h3>
+                <button @click="open('Details', p.id)">{{ p.name }}</button>
+              </h3>
+              <p class="spec-line">
+                {{ p.specs[0] }} display · {{ p.specs[1] }} storage · {{ p.specs[2] }} RAM
+              </p>
+              <div class="row tools">
+                <label class="row compare">
+                  <input
+                    type="checkbox"
+                    :checked="bag.compare.includes(p.id)"
+                    @change="changeComparison($event, p.id)"
+                  />
+                  Compare
+                </label>
+                <button
+                  class="heart row"
+                  :aria-pressed="bag.saved.includes(p.id)"
+                  :aria-label="'Save ' + p.name"
+                  @click="toggle('saved', p.id)"
+                >
+                  <Heart />{{ bag.saved.includes(p.id) ? 'Saved' : 'Save' }}
+                </button>
+              </div>
             </div>
-            <h3>
-              <button @click="open('Details', p.id)">{{ p.name }}</button>
-            </h3>
-            <p>
-              {{ p.specs[0] }} · {{ p.specs[1] }}{{ vehicles ? ' seats' : '' }} · {{ p.specs[2] }}
-            </p>
-            <div class="row spread price">
+            <div class="price">
               <b>{{ currency(p.price) }}</b>
+              <small>{{ addIssue(p) || p.stock + ' available' }}</small>
               <button
-                class="icon"
+                class="action"
                 @click="add(p)"
                 :disabled="busy || !!addIssue(p)"
                 :aria-label="'Add ' + p.name"
               >
-                <Plus v-if="p.stock" /><X v-else />
+                <ShoppingCart /> Add to cart
               </button>
             </div>
-            <div class="row spread">
-              <label class="row compare"
-                ><input
-                  type="checkbox"
-                  :checked="bag.compare.includes(p.id)"
-                  @change="changeComparison($event, p.id)"
-                />
-                Compare</label
-              >
-              <small>{{ addIssue(p) || p.stock + ' available' }}</small>
-            </div>
-          </div>
-        </article>
-      </div>
-      <div class="empty" v-if="!visible.length">
-        <h3>{{ savedOnly ? 'No saved matches' : 'No matches found' }}</h3>
-        <p>
-          {{
-            savedOnly
-              ? 'Save a product using its heart button.'
-              : 'Try another name or clear your filters.'
-          }}
-        </p>
-        <button class="soft" @click="reset">Show everything</button>
-      </div>
-    </section>
+          </article>
+        </div>
+        <div class="empty" v-if="!visible.length">
+          <h3>{{ savedOnly ? 'No saved matches' : 'No matches found' }}</h3>
+          <p>
+            {{
+              savedOnly
+                ? 'Use Save on any device to add it to this list.'
+                : 'Try another name or clear your filters.'
+            }}
+          </p>
+          <button class="soft" @click="reset">Show everything</button>
+        </div>
+      </section>
+    </div>
     <footer class="row spread">
-      <b>{{ store.brand }}</b
-      ><span>Independent demo · CAD · No real payments or appointments</span
+      <b>{{ store.brand }}</b><span>Independent demo · CAD · No real payments or appointments</span
       ><a class="text" href="/NOTICE.txt">Licenses</a
       ><button class="text" @click="home">Back to top ↑</button>
     </footer>
