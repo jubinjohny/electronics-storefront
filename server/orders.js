@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { allowance, limits } from '../limits.js'
 import { check, products } from './db.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
@@ -103,6 +104,20 @@ export function place(db, owner, { items, request, method }) {
         409,
       )
       return receipt(previous)
+    }
+    const active = db.prepare("SELECT * FROM orders WHERE owner=? AND status='Reserved'").all(owner)
+    const remaining = allowance(active.map(receipt))
+    check(
+      lines.reduce((sum, line) => sum + line.qty, 0) <= remaining.total,
+      'Limit of ' + limits.total + ' devices across active reservations. Check your orders.',
+      409,
+    )
+    for (const line of lines) {
+      check(
+        line.qty <= remaining.model(line.id),
+        'Limit of ' + limits.perModel + ' per model across active reservations. Check your orders.',
+        409,
+      )
     }
     const reserve = db.prepare('UPDATE stock SET qty=qty-? WHERE id=? AND qty>=?')
     for (const line of lines) {

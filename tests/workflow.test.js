@@ -134,9 +134,11 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => button('Browse the collection'), 'Visit cancellation')
   await click(button('Browse the collection'))
   await click('.price button')
-  const units = catalog.products[0].stock
+  const units = 2
   for (let i = 1; i < units; i++) await click('[aria-label^=Increase]')
   assert.equal(one('.line strong').textContent, String(units))
+  assert.ok(one('[aria-label^=Increase]').disabled)
+  assert.ok(one('.price button').disabled)
   fail = true
   await click(button('Confirm reservation'))
   await until(() => one('[role=alert]') && button('Recover receipt'), 'Dropped response')
@@ -146,6 +148,8 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => button('Cancel reservation'), 'Checkout retry')
   assert.equal(all('dialog article').length, 1)
   assert.equal(accepted, 2)
+  assert.ok(one('.price button').disabled)
+  assert.match(one('.card').textContent, /Model limit reached/)
   await click(button('Cancel reservation'))
   await click(button('Confirm cancellation'))
   await until(() => one('dialog').textContent.includes('Cancelled'), 'Order cancellation')

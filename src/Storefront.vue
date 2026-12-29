@@ -26,6 +26,7 @@ import {
   panel,
   open,
   add,
+  addIssue,
   toggle,
   currency,
   picture,
@@ -230,7 +231,7 @@ function backdrop(event) {
               <button
                 class="icon"
                 @click="add(p)"
-                :disabled="busy || p.stock <= (bag.cart[p.id] || 0)"
+                :disabled="busy || !!addIssue(p)"
                 :aria-label="'Add ' + p.name"
               >
                 <Plus v-if="p.stock" /><X v-else />
@@ -245,7 +246,7 @@ function backdrop(event) {
                 />
                 Compare</label
               >
-              <small>{{ p.stock ? p.stock + ' available' : 'Out of stock' }}</small>
+              <small>{{ addIssue(p) || p.stock + ' available' }}</small>
             </div>
           </div>
         </article>

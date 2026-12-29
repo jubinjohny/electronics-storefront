@@ -30,7 +30,9 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 
 `catalog.json` defines sample products, prices in cents, illustrations by product ID and starting quantities. On first use, the server initializes SQLite at `.data/store.sqlite`. Subsequent launches keep inventory, orders, reviews, visits and accounts. Passwords use a separate salt per account. Session cookies expire after seven days. Local browser storage keeps the cart, comparison and saved list per account on this device.
 
-The checkout transaction validates inventory and calculates totals on the server. A retry key prevents duplicate orders. The integration tests cover rollback, repeated cancellation, sign-in isolation, an interrupted response on the last available item and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
+Each local account or guest session can reserve at most two of each model and eight devices in total across all active pickup and delivery holds. Cancelling a reservation or reaching its deadline frees that allowance. Another account or guest session has its own allowance. If a previously saved cart exceeds a limit, reduce its quantities before checking out.
+
+The checkout transaction validates the limits and inventory and calculates totals on the server. A retry key prevents duplicate orders. The integration tests cover rollback, repeated cancellation, sign-in isolation, interrupted responses at the per-model limit and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
 
 The [older services](legacy/README.md) remain for reference. This app does not import their records automatically. Review historical data before any migration. Keep this local demo separate from real customer data and production systems.
 

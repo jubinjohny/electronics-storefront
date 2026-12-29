@@ -45,6 +45,14 @@ test('failed orders roll back the entire cart', () => {
     assert.deepEqual(products(db), before)
     assert.deepEqual(history(db, 'one'), [])
   }
+  db.prepare('UPDATE stock SET qty=0 WHERE id=2').run()
+  const outOfStock = products(db)
+  assert.throws(
+    () => place(db, 'one', { ...order, items: [...order.items, { id: 2, qty: 1 }] }),
+    /Not enough stock/,
+  )
+  assert.deepEqual(products(db), outOfStock)
+  assert.deepEqual(history(db, 'one'), [])
   db.close()
 })
 
@@ -61,5 +69,26 @@ test('expiry returns inventory exactly once, retaining the original receipt for 
   assert.equal(cancel(db, 'one', first.id).status, 'Expired')
   assert.deepEqual(place(db, 'one', order), { ...first, status: 'Expired' })
   assert.deepEqual(products(db), before)
+  db.close()
+})
+
+test('per-model and account limits apply across orders, including mixed handoff methods', () => {
+  const db = fixture()
+  const item = (id, qty = 2) => ({ id, qty })
+  const submit = (request, items) => place(db, 'one', { ...order, items, request })
+  assert.throws(() => submit('single-model-over', [item(1, 3)]), /per model/)
+  const first = place(db, 'one', { ...order, method: 'Delivery' })
+  assert.throws(() => submit('second-hold-over', [item(1, 1)]), /per model/)
+  const before = products(db)
+  assert.throws(() => submit('total-count-over', [item(2), item(3), item(4), item(5)]), /8 devices/)
+  assert.deepEqual(products(db), before)
+  const second = submit('complete-the-limit', [item(2), item(3), item(4)])
+  assert.deepEqual(submit('complete-the-limit', [item(2), item(3), item(4)]), second)
+  assert.throws(() => submit('ninth-device-over', [item(5, 1)]), /8 devices/)
+  assert.equal(place(db, 'two', order).status, 'Reserved')
+  cancel(db, 'one', first.id)
+  assert.equal(submit('replace-cancelled', [item(1)]).status, 'Reserved')
+  expire(db, Date.now() + 72 * 3600000)
+  assert.equal(submit('replace-expired', [item(1)]).status, 'Reserved')
   db.close()
 })

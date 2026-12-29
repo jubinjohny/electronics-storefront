@@ -1,11 +1,15 @@
 <script setup>
 import { Minus, Plus, Trash2 } from '@lucide/vue'
+import { limits } from '../limits.js'
 import {
   store,
   bag,
   busy,
   lines,
   quantity,
+  remaining,
+  count,
+  addIssue,
   picture,
   total,
   currency,
@@ -20,6 +24,10 @@ import {
       <p v-if="bag.request && !busy" class="error">
         The previous attempt may have been saved. Retry to retrieve its receipt without placing a
         second order.
+      </p>
+      <p v-if="!bag.request && count > remaining.total" class="error">
+        You can reserve {{ remaining.total }} more devices. Reduce the cart or cancel an active
+        reservation.
       </p>
       <article class="line" v-for="p in lines" :key="p.id">
         <img :src="picture(p.id)" alt="" />
@@ -38,7 +46,7 @@ import {
             <button
               class="icon"
               :aria-label="'Increase ' + p.name"
-              :disabled="busy || p.qty >= p.stock"
+              :disabled="busy || !!addIssue(p)"
               @click="quantity(p, p.qty + 1)"
             >
               <Plus />
@@ -52,7 +60,11 @@ import {
               <Trash2 />
             </button>
           </div>
-          <p v-if="!bag.request && p.qty > p.stock" class="error">
+          <p v-if="!bag.request && p.qty > remaining.model(p.id)" class="error">
+            You can reserve {{ remaining.model(p.id) }} more of this model. Reduce the quantity or
+            remove it.
+          </p>
+          <p v-else-if="!bag.request && p.qty > p.stock" class="error">
             Only {{ p.stock }} available. Reduce the quantity or remove this item.
           </p>
         </div>
@@ -68,10 +80,19 @@ import {
         <b>Subtotal · CAD</b>
         <h3>{{ currency(total) }}</h3>
       </div>
+      <p>
+        Limit of {{ limits.perModel }} per model and {{ limits.total }} devices across active
+        reservations.
+      </p>
       <p>Items are held for {{ store.holdHours }} hours. No charges, taxes or real deliveries.</p>
       <button
         class="action"
-        :disabled="busy || (!bag.request && lines.some((p) => p.qty > p.stock))"
+        :disabled="
+          busy ||
+          (!bag.request &&
+            (count > remaining.total ||
+              lines.some((p) => p.qty > Math.min(p.stock, remaining.model(p.id)))))
+        "
         @click="run(checkout)"
       >
         {{
@@ -85,7 +106,9 @@ import {
         }}
       </button>
       <button v-if="!store.user?.handle" class="text" @click="open('Account')">
-        {{ store.user ? 'Create an account to keep guest history' : 'Sign in to keep your history' }}
+        {{
+          store.user ? 'Create an account to keep guest history' : 'Sign in to keep your history'
+        }}
       </button>
     </template>
     <template v-else

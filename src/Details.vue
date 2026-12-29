@@ -11,6 +11,7 @@ import {
   toggle,
   busy,
   add,
+  addIssue,
   open,
   run,
   request,
@@ -70,12 +71,8 @@ function publish() {
       </div>
     </dl>
     <div class="row">
-      <button
-        class="action fill"
-        @click="add(p)"
-        :disabled="busy || p.stock <= (bag.cart[p.id] || 0)"
-      >
-        {{ !p.stock ? 'Out of stock' : p.stock === bag.cart[p.id] ? 'All in cart' : 'Add to cart' }}
+      <button class="action fill" @click="add(p)" :disabled="busy || !!addIssue(p)">
+        {{ addIssue(p) || 'Add to cart' }}
       </button>
       <button class="soft" @click="toggle('saved', p.id)" :aria-pressed="bag.saved.includes(p.id)">
         <Heart /> {{ bag.saved.includes(p.id) ? 'Saved' : 'Save' }}

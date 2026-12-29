@@ -1,5 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import catalog from '../catalog.json'
+import { allowance } from '../limits.js'
 
 export const store = reactive({
   ...catalog,
@@ -155,11 +156,28 @@ export const lines = computed(() =>
 )
 export const count = computed(() => lines.value.reduce((sum, p) => sum + p.qty, 0))
 export const total = computed(() => lines.value.reduce((sum, p) => sum + p.qty * p.price, 0))
+export const remaining = computed(() => allowance(store.orders))
+export function addIssue(p) {
+  const qty = bag.cart[p.id] || 0
+  if (!p.stock) return 'Out of stock'
+  if (qty >= p.stock) return 'All in cart'
+  if (count.value >= remaining.value.total) return 'Device limit reached'
+  if (qty >= remaining.value.model(p.id)) return 'Model limit reached'
+  return ''
+}
 export function quantity(p, qty) {
   if (busy.value) return
+  const current = bag.cart[p.id] || 0
+  if (!Number.isInteger(qty)) return
+  if (qty > current) {
+    const space = remaining.value.total - count.value + current
+    if (qty > Math.min(p.stock, remaining.value.model(p.id), space)) {
+      notify(addIssue(p) || 'Choose a smaller quantity.')
+      return
+    }
+  }
   if (qty < 1) delete bag.cart[p.id]
-  else if (qty <= p.stock || qty < (bag.cart[p.id] || 0)) bag.cart[p.id] = qty
-  else return notify('No more units available.')
+  else bag.cart[p.id] = qty
   bag.request = ''
 }
 export function add(p) {
