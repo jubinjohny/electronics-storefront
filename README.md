@@ -1,0 +1,37 @@
+# Electronics Storefront
+
+Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
+
+## Start
+
+Install Node.js 24 or later and npm. From the project root run
+
+```sh
+npm ci
+npm start
+```
+
+Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback interface. Set `PORT` before starting to use another port. Keep the hostname and port consistent for browser storage.
+
+- `npm run dev` watches the server and runs the Vue client through Vite with hot reload.
+- `npm run build` builds the browser app into `dist/`. Run `npm run serve` to serve that build.
+- `npm test` runs the server, persistence and client tests. The tests build the client and create isolated databases, leaving your sample store untouched.
+- `npm run test:watch` repeats tests during development.
+
+## Try the main workflows
+
+1. Filter by category, search by a specification and sort by price. Select a heart and open **Saved**. Use the header logo to clear filters and return home.
+2. Select **Compare** on two products. Open the comparison, check the specifications, then choose a product to inspect its gallery. Use Escape, the close button or the backdrop to dismiss a dialog.
+3. Choose a visit time and check **Orders**. Reschedule or cancel there. The store shares a single appointment calendar across customers. Slots use the server’s local time, Monday to Saturday over the next seven days.
+4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
+5. To keep order history after signing out, create a local account before checkout. Guest receipts and visits only remain accessible during the guest session. Signing in transfers the basket and selections, leaving existing guest receipts behind. Use test credentials only.
+
+## Data and scope
+
+`catalog.json` defines sample products, prices in cents, illustrations by product ID and starting quantities. On first use, the server initializes SQLite at `.data/store.sqlite`. Subsequent launches keep inventory, orders, reviews, visits and accounts. Passwords use a separate salt per account. Session cookies expire after seven days. Local browser storage keeps the cart, comparison and saved list per account on this device.
+
+The checkout transaction validates inventory and calculates totals on the server. A retry key prevents duplicate orders. The integration tests cover rollback, repeated cancellation, sign-in isolation, an interrupted response on the last available item and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
+
+The [older services](legacy/README.md) remain for reference. This app does not import their records automatically. Review historical data before any migration. Keep this local demo separate from real customer data and production systems.
+
+The illustrations are local SVGs. The browser bundle includes the [Vue and Lucide notices](public/NOTICE.txt).
