@@ -252,4 +252,43 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await click(button('Cancel holds and end session'))
   await until(() => !one('dialog').open, 'Guest sign out')
   assert.deepEqual((await (await fetch('/api/store')).json()).products, before)
+
+  // A visitor cart must never edit or replace a signed-in checkout awaiting its receipt.
+  async function signInAsMember() {
+    await click('[aria-label="Account"]')
+    await fill('[autocomplete=username]', 'new-member')
+    await fill('input[type=password]', 'another-test-phrase')
+    await click(button('Sign in'))
+  }
+  await signInAsMember()
+  await until(() => !one('dialog').open, 'Member cart before interruption')
+  await click('[aria-label="Cart"]')
+  await fill('dialog select', 'Delivery')
+  fail = true
+  await click(button('Confirm reservation'))
+  await until(() => one('[role=alert]') && button('Recover receipt'), 'Pending account receipt')
+  fail = false
+  assert.ok(one('[aria-label^=Remove]').disabled)
+  await click('[aria-label="Close"]')
+  await click('[aria-label="Account"]')
+  await click(button('Sign out'))
+  await until(() => !one('dialog').open, 'Leave interrupted checkout')
+  await click(all('.price button')[1])
+  await fill('dialog select', 'Pickup')
+  await click('[aria-label="Close"]')
+  await signInAsMember()
+  await until(() => button('Recover receipt'), 'Resume interrupted checkout after sign-in')
+  assert.equal(one('dialog select').value, 'Delivery')
+  assert.match(one('dialog').textContent, /new items will return/)
+  assert.equal(all('.line').length, 1)
+  assert.equal(one('.line .text').textContent, catalog.products[0].name)
+  const held = (await (await fetch('/api/store')).json()).products
+  await click(button('Recover receipt'))
+  await until(() => button('Cancel reservation'), 'Receipt recovered')
+  assert.deepEqual((await (await fetch('/api/store')).json()).products, held)
+  await click('[aria-label="Close"]')
+  await click('[aria-label="Cart"]')
+  assert.equal(one('dialog select').value, 'Pickup')
+  assert.equal(all('.line').length, 1)
+  assert.equal(one('.line .text').textContent, catalog.products[1].name)
 })

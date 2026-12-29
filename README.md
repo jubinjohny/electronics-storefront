@@ -32,7 +32,7 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 
 Each local account or guest session can reserve at most two of each model and eight devices in total across all active pickup and delivery holds. Cancelling a reservation or reaching its deadline frees that allowance. Another account or guest session has its own allowance. If a previously saved cart exceeds a limit, reduce its quantities before checking out.
 
-The checkout transaction validates the limits and inventory and calculates totals on the server. A retry key prevents duplicate orders. The integration tests cover rollback, repeated cancellation, sign-in isolation, interrupted responses at the per-model limit and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
+The checkout transaction validates the limits and inventory and calculates totals on the server. A retry key prevents duplicate orders. If you sign in to an account with an interrupted checkout, recover its receipt first. The new cart waits separately and reappears after recovery. The integration tests cover rollback, repeated cancellation, sign-in isolation, interrupted responses at the per-model limit and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
 
 The [older services](legacy/README.md) remain for reference. This app does not import their records automatically. Review historical data before any migration. Keep this local demo separate from real customer data and production systems.
 

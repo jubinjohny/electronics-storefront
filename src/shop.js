@@ -92,7 +92,14 @@ export async function run(action) {
 
 // Keep customer data in separate browser buckets, including when two shoppers share a device.
 const bucket = () => catalog.mode + ':v1:' + (store.user?.id || 'visitor')
-const empty = () => ({ cart: {}, saved: [], compare: [], request: '', method: 'Pickup' })
+const empty = () => ({
+  cart: {},
+  saved: [],
+  compare: [],
+  request: '',
+  method: 'Pickup',
+  next: null,
+})
 export const bag = reactive(empty())
 let restoring = false
 export function restore() {
@@ -109,12 +116,21 @@ export function restore() {
     saved: valid(data?.saved),
     compare: valid(data?.compare).slice(0, 3),
   })
-  for (const id of ids) {
-    const qty = data?.cart?.[id]
-    if (Number.isInteger(qty) && qty > 0 && qty <= 50) bag.cart[id] = qty
+  function restoreCart(source) {
+    const cart = {}
+    for (const id of ids) {
+      const qty = source?.cart?.[id]
+      if (Number.isInteger(qty) && qty > 0 && qty <= 50) cart[id] = qty
+    }
+    return { cart, method: source?.method === 'Delivery' ? 'Delivery' : 'Pickup' }
   }
-  bag.method = data?.method === 'Delivery' ? 'Delivery' : 'Pickup'
-  bag.request = typeof data?.request === 'string' ? data.request : ''
+  Object.assign(bag, restoreCart(data))
+  bag.request =
+    typeof data?.request === 'string' && Object.keys(bag.cart).length ? data.request : ''
+  if (data?.next) {
+    if (bag.request) bag.next = restoreCart(data.next)
+    else mergeCart(bag, restoreCart(data.next))
+  }
   restoring = false
 }
 export function persist() {
@@ -126,17 +142,29 @@ export function persist() {
   }
 }
 watch(bag, persist, { deep: true, flush: 'sync' })
+function mergeCart(target, source) {
+  if (!Object.keys(source.cart).length) return
+  target.method = source.method
+  for (const [key, qty] of Object.entries(source.cart)) {
+    target.cart[key] = Math.min(50, (target.cart[key] || 0) + qty)
+  }
+}
+function finishAttempt() {
+  bag.request = ''
+  if (bag.next) mergeCart(bag, bag.next)
+  bag.next = null
+}
 export function changeAccount(previous, transfer) {
   const transferBag = JSON.parse(JSON.stringify(bag))
   restore()
   if (transfer) {
-    if (Object.keys(transferBag.cart).length) bag.method = transferBag.method
-    for (const [key, qty] of Object.entries(transferBag.cart)) {
-      bag.cart[key] = Math.min(50, (bag.cart[key] || 0) + qty)
-    }
+    // Keep the original payload intact until its receipt has been recovered.
+    if (bag.request && Object.keys(transferBag.cart).length) {
+      bag.next ??= { cart: {}, method: transferBag.method }
+      mergeCart(bag.next, transferBag)
+    } else mergeCart(bag, transferBag)
     bag.saved = [...new Set([...bag.saved, ...transferBag.saved])]
     bag.compare = [...new Set([...bag.compare, ...transferBag.compare])].slice(0, 3)
-    bag.request = ''
     try {
       localStorage.removeItem(previous)
     } catch {
@@ -158,6 +186,7 @@ export const count = computed(() => lines.value.reduce((sum, p) => sum + p.qty, 
 export const total = computed(() => lines.value.reduce((sum, p) => sum + p.qty * p.price, 0))
 export const remaining = computed(() => allowance(store.orders))
 export function addIssue(p) {
+  if (bag.request) return 'Recover receipt first'
   const qty = bag.cart[p.id] || 0
   if (!p.stock) return 'Out of stock'
   if (qty >= p.stock) return 'All in cart'
@@ -166,7 +195,7 @@ export function addIssue(p) {
   return ''
 }
 export function quantity(p, qty) {
-  if (busy.value) return
+  if (busy.value || bag.request) return
   const current = bag.cart[p.id] || 0
   if (!Number.isInteger(qty)) return
   if (qty > current) {
@@ -178,7 +207,6 @@ export function quantity(p, qty) {
   }
   if (qty < 1) delete bag.cart[p.id]
   else bag.cart[p.id] = qty
-  bag.request = ''
 }
 export function add(p) {
   if (busy.value) return
@@ -207,12 +235,12 @@ export async function checkout() {
   } catch (err) {
     // A definite rejection can be edited. With a lost response we must retry the same payload.
     if (err.status === 412) bag.request = retry
-    else if (err.status >= 400 && err.status < 500) bag.request = ''
+    else if (err.status >= 400 && err.status < 500) finishAttempt()
     throw err
   }
   // A lost response must leave the cart and idempotency key intact for a retry.
   bag.cart = {}
-  bag.request = ''
+  finishAttempt()
   open('Orders')
   notify('Reservation ' + receipt.id.slice(0, 8) + ' · ' + receipt.status)
 }

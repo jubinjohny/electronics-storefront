@@ -24,6 +24,7 @@ import {
       <p v-if="bag.request && !busy" class="error">
         The previous attempt may have been saved. Retry to retrieve its receipt without placing a
         second order.
+        <span v-if="bag.next">Your new items will return to the cart after recovery.</span>
       </p>
       <p v-if="!bag.request && count > remaining.total" class="error">
         You can reserve {{ remaining.total }} more devices. Reduce the cart or cancel an active
@@ -37,7 +38,7 @@ import {
             <button
               class="icon"
               :aria-label="'Decrease ' + p.name"
-              :disabled="busy || p.qty === 1"
+              :disabled="busy || !!bag.request || p.qty === 1"
               @click="quantity(p, p.qty - 1)"
             >
               <Minus />
@@ -54,7 +55,7 @@ import {
             <button
               class="icon"
               :aria-label="'Remove ' + p.name"
-              :disabled="busy"
+              :disabled="busy || !!bag.request"
               @click="quantity(p, 0)"
             >
               <Trash2 />
