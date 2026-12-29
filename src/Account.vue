@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { store, open, identify, busy, notify, run } from './shop.js'
-const create = ref(false),
+const create = ref(!!store.user && !store.user.handle),
   handle = ref(''),
   password = ref('')
 function submit() {
@@ -36,9 +36,12 @@ function logout() {
     </template>
     <form v-if="!store.user?.handle" class="stack" @submit.prevent="submit">
       <h3>{{ create ? 'Create a local account' : 'Sign in' }}</h3>
-      <p v-if="store.user">
-        Signing in ends this guest session. The cart moves with you, previous guest reservations
-        stay behind.
+      <p v-if="store.user && create">
+        Your new account keeps this guest session’s reservations, visits and cart.
+      </p>
+      <p v-else-if="store.user">
+        Signing in moves this cart to your existing account and ends access to guest reservations
+        and visits.
       </p>
       <p>Your username appears beside reviews. Use a test password on this local demo.</p>
       <label

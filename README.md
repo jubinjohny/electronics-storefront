@@ -24,7 +24,7 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 2. Select **Compare** on two products. Open the comparison, check the specifications, then choose a product to inspect its gallery. Use Escape, the close button or the backdrop to dismiss a dialog.
 3. Choose a visit time and check **Orders**. Reschedule or cancel there. The store shares a single appointment calendar across customers. Slots use the server’s local time, Monday to Saturday over the next seven days.
 4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
-5. To keep order history after signing out, create a local account before checkout. Guest receipts and visits only remain accessible during the guest session. Signing in transfers the basket and selections, leaving existing guest receipts behind. Use test credentials only.
+5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Signing in to an existing account transfers the basket and selections but ends access to guest receipts and visits. Use test credentials only.
 
 ## Data and scope
 

@@ -56,12 +56,22 @@ export async function signIn(db, action, data, token) {
     user = db.prepare('SELECT * FROM users WHERE handle=?').get(handle)
     if (action === 'register') {
       check(!user, 'This username is already taken.', 409)
+      const guest = current(db, token)
+      check(!guest?.handle, 'Sign out before creating another account.', 409)
       const salt = randomBytes(16).toString('hex')
       const verifier = await derive(secret, salt, 64)
-      user = { id: randomUUID() }
-      const result = db
-        .prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)')
-        .run(user.id, handle, salt, verifier)
+      // Registration keeps this guest's order and appointment owner. Never attach them on login.
+      if (guest) check(current(db, token)?.id === guest.id, 'Your guest session ended.', 412)
+      user = guest || { id: randomUUID() }
+      const result = guest
+        ? db
+            .prepare(
+              'UPDATE OR IGNORE users SET handle=?,salt=?,verifier=? WHERE id=? AND handle IS NULL',
+            )
+            .run(handle, salt, verifier, guest.id)
+        : db
+            .prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)')
+            .run(user.id, handle, salt, verifier)
       check(result.changes, 'This username is already taken.', 409)
     } else {
       const candidate = await derive(secret, user?.salt || 'unknown', 64)

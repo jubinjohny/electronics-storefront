@@ -12,7 +12,10 @@ function cancel(action, data) {
 </script>
 <template>
   <section class="stack">
-    <p v-if="!store.user?.handle">Guest history is available only during this session.</p>
+    <template v-if="store.user && !store.user.handle">
+      <p>Guest history is available only during this session.</p>
+      <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
+    </template>
     <article v-for="visit in store.mine" :key="visit.starts" class="block stack">
       <h3>{{ store.products.find((p) => p.id === visit.product)?.name }} · {{ visitName }}</h3>
       <b>{{ time(visit.starts) }}</b>

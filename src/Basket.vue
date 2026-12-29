@@ -85,7 +85,7 @@ import {
         }}
       </button>
       <button v-if="!store.user?.handle" class="text" @click="open('Account')">
-        Sign in to keep your history
+        {{ store.user ? 'Create an account to keep guest history' : 'Sign in to keep your history' }}
       </button>
     </template>
     <template v-else
