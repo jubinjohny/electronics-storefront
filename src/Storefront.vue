@@ -98,7 +98,7 @@ function backdrop(event){
       </div>
       <div class="empty" v-if="!visible.length"><h3>{{savedOnly?'No saved matches':'No matches found'}}</h3><p>{{savedOnly?'Save a product using its heart button.':'Try another name or clear your filters.'}}</p><button class="soft" @click="reset">Show everything</button></div>
     </section>
-    <footer class="row spread"><b>{{store.brand}}</b><span>Independent demo · CAD · No real payments or appointments</span><button class="text" @click="home">Back to top ↑</button></footer>
+    <footer class="row spread"><b>{{store.brand}}</b><span>Independent demo · CAD · No real payments or appointments</span><a class="text" href="/NOTICE.txt">Licenses</a><button class="text" @click="home">Back to top ↑</button></footer>
   </main>
   <aside v-if="bag.compare.length" class="tray row">
     <button class="action" @click="open('Compare')"><ArrowLeftRight/>Compare {{bag.compare.length}} / 3</button>

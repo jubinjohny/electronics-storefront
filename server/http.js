@@ -7,7 +7,7 @@ import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
 const cookie = 'shop_' + catalog.mode
-const kinds = {'.html':'text/html', '.svg':'image/svg+xml', '.css':'text/css', '.js':'text/javascript'}
+const kinds = {'.txt':'text/plain','.html':'text/html', '.svg':'image/svg+xml', '.css':'text/css', '.js':'text/javascript'}
 const readBody = async req => {
   check(req.headers['content-type']?.split(';')[0]==='application/json','Expected JSON.',415)
   let body=''
