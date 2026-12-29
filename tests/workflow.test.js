@@ -129,6 +129,26 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await fill('dialog form select', one('dialog form select').options[1].value)
   await click(button('Confirm visit'))
   await until(() => button('Cancel visit'), 'Visit confirmation')
+  await click(button('Reschedule'))
+  await fill('dialog form select', one('dialog form select').options[1].value)
+  await click(button('Change time'))
+  await until(() => button('Cancel visit'), 'Visit rescheduled')
+  await click(button('Cancel visit'))
+  const earlier = await (await fetch('/api/store')).json()
+  const updated = await fetch('/api/visit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Shopper': earlier.user.id },
+    body: JSON.stringify({
+      product: earlier.mine[0].product,
+      expected: earlier.mine[0].starts,
+      starts: earlier.slots[0],
+    }),
+  })
+  assert.ok(updated.ok)
+  await click(button('Confirm cancellation'))
+  await until(() => one('[role=alert]')?.textContent.includes('demo changed'), 'Stale cancellation')
+  assert.ok(button('Cancel visit'))
+  assert.equal((await (await fetch('/api/store')).json()).mine[0].starts, earlier.slots[0])
   await click(button('Cancel visit'))
   await click(button('Confirm cancellation'))
   await until(() => button('Browse the collection'), 'Visit cancellation')

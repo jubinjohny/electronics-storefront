@@ -9,10 +9,13 @@ test('one showroom slot per customer and product, safe rebooking, reviews by acc
   const [first, second] = schedule(db, 'one').slots
   book(db, 'one', { product: 1, starts: first })
   book(db, 'two', { product: 1, starts: second })
-  assert.throws(() => book(db, 'one', { product: 1, starts: second }), /unavailable/)
+  assert.throws(
+    () => book(db, 'one', { product: 1, starts: second, expected: first }),
+    /unavailable/,
+  )
   assert.equal(schedule(db, 'one').mine[0].starts, first)
-  book(db, 'two', { product: 1, starts: null })
-  book(db, 'one', { product: 1, starts: second })
+  book(db, 'two', { product: 1, starts: null, expected: second })
+  book(db, 'one', { product: 1, starts: second, expected: first })
   assert.ok(schedule(db, 'two').slots.includes(first))
   assert.deepEqual(schedule(db, 'two').mine, [])
   const data = { product: 1, rating: 4, comment: 'Love this one.' }
@@ -22,5 +25,29 @@ test('one showroom slot per customer and product, safe rebooking, reviews by acc
   review(db, user, { ...data, rating: 5 })
   assert.equal(reviews(db).length, 1)
   assert.equal(reviews(db)[0].rating, 5)
+  db.close()
+})
+
+test('a stale demo change cannot replace or remove a newer time, and retries are safe', () => {
+  const db = database(':memory:')
+  setupCommunity(db)
+  db.exec("INSERT INTO users(id) VALUES('one')")
+  const [first, second, third] = schedule(db, 'one').slots
+  const submit = (starts, expected) => book(db, 'one', { product: 1, starts, expected })
+  submit(first)
+  submit(first)
+  submit(second, first)
+  submit(second, first)
+  assert.throws(() => submit(null, first), /demo changed/)
+  assert.throws(() => submit(third, first), /demo changed/)
+  assert.throws(() => submit(third), /demo changed/)
+  assert.deepEqual(
+    schedule(db, 'one').mine.map((v) => v.starts),
+    [second],
+  )
+  submit(null, second)
+  submit(null, second)
+  assert.throws(() => submit(third, second), /demo changed/)
+  assert.deepEqual(schedule(db, 'one').mine, [])
   db.close()
 })

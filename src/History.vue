@@ -6,7 +6,9 @@ function cancel(action, data) {
   run(async () => {
     const { receipt } = await request(action, data)
     confirm.value = ''
-    notify(receipt?.status === 'Expired' ? 'This reservation already expired.' : 'Cancellation saved')
+    notify(
+      receipt?.status === 'Expired' ? 'This reservation already expired.' : 'Cancellation saved',
+    )
   })
 }
 </script>
@@ -26,7 +28,7 @@ function cancel(action, data) {
           :disabled="busy"
           @click="
             confirm === visit.starts
-              ? cancel('visit', { product: visit.product, starts: null })
+              ? cancel('visit', { product: visit.product, starts: null, expected: visit.starts })
               : (confirm = visit.starts)
           "
         >

@@ -57,20 +57,21 @@ export function schedule(db, owner) {
   }
   return { mine, slots }
 }
-export function book(db, owner, { product, starts }) {
+export function book(db, owner, { product, starts, expected = null }) {
   check(
     catalog.products.some((p) => p.id === product),
     'Choose a product.',
   )
+  const { mine, slots } = schedule(db, owner)
+  const previous = mine.find((visit) => visit.product === product)?.starts ?? null
+  // Replaying a successful request is safe. An older tab must not replace a newer appointment.
+  if (previous === starts) return
+  check(previous === expected, 'Your demo changed. Review its current time and try again.', 409)
   if (starts === null) {
     db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner, product)
     return
   }
-  check(
-    schedule(db, owner).slots.includes(starts),
-    'This slot is unavailable. Choose a new time.',
-    409,
-  )
+  check(slots.includes(starts), 'This slot is unavailable. Choose a new time.', 409)
   db.prepare(
     `INSERT INTO appointments VALUES(?,?,?) ON CONFLICT(owner,product)
     DO UPDATE SET starts=excluded.starts`,

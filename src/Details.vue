@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Star, Heart, CalendarDays } from '@lucide/vue'
 import {
   current as p,
@@ -26,10 +26,27 @@ const own = rows.value.find((r) => r.handle === store.user?.handle)
 const comment = ref(own?.comment || ''),
   score = ref(own?.rating || 5)
 const existing = computed(() => store.mine.find((v) => v.product === p.value.id))
+watch(
+  () => existing.value?.starts,
+  () => {
+    slot.value = ''
+  },
+)
+watch(
+  () => store.slots,
+  (times) => {
+    if (!times.includes(slot.value)) slot.value = ''
+  },
+)
 function reserve() {
+  const visit = {
+    product: p.value.id,
+    starts: slot.value,
+    expected: existing.value?.starts ?? null,
+  }
   run(async () => {
     if (!store.user) await identify('guest')
-    await request('visit', { product: p.value.id, starts: slot.value })
+    await request('visit', visit)
     open('Orders')
     notify('Visit scheduled')
   })
