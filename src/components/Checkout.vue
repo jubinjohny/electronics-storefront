@@ -8,7 +8,7 @@
       @dismiss-count-down="countDownChanged"
       style="height=200px"
     >
-      <h4 class="alert-heading">Your Purchase was successfull!</h4>
+      <h4 class="alert-heading">Demo order submitted. No payment was taken.</h4>
     </b-alert>
     <section v-if="cartItemsCount > 0">
       <table>
@@ -59,7 +59,7 @@
             <p>
               <strong>{{ total }} $</strong>
             </p>
-            <p>Free Shipping</p>
+            <p>Simulated</p>
             <p class="golden">{{ total }} $</p>
           </div>
         </div>
@@ -72,7 +72,7 @@
         variant="outline-primary"
         class="m-1"
       >
-        Purchase
+        Submit demo order
       </b-button>
     </section>
 
