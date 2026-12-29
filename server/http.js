@@ -90,6 +90,15 @@ export function app(file, dev) {
       )
       const action = path.slice(5)
       const data = await readBody(req)
+      // A different tab can replace the cookie while this tab still shows the previous customer.
+      shopper = current(db, token)
+      check(
+        req.headers['x-shopper'] === (shopper?.id || 'visitor'),
+        shopper
+          ? 'The active account changed. Check your cart before continuing.'
+          : 'Your session expired. Please sign in again.',
+        412,
+      )
       if (['guest', 'login', 'register', 'logout'].includes(action)) {
         if (action === 'logout') {
           db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token))

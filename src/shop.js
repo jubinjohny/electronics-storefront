@@ -43,20 +43,32 @@ export function notify(text) {
   clearTimeout(timeout)
   timeout = setTimeout(() => (notice.value = ''), 3200)
 }
+let initialized = false
 export async function request(path, data) {
   const res = await fetch(
     '/api/' + path,
     data
       ? {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Shopper': store.user?.id || 'visitor' },
           body: JSON.stringify(data),
         }
       : {},
   )
   const state = await res.json()
   if (!res.ok) throw Object.assign(new Error(state.error), { status: res.status })
+  const previous = bucket()
   Object.assign(store, state)
+  if (path === 'store' && !initialized) {
+    restore()
+    initialized = true
+  } else if (path === 'store' && previous !== bucket()) {
+    // Dismiss forms and confirmations composed for the previous customer.
+    open('')
+    notice.value = ''
+    restore()
+    problem.value = 'Your session changed. Check your account before continuing.'
+  }
   return state
 }
 export async function run(action) {
@@ -66,12 +78,12 @@ export async function run(action) {
   try {
     await action()
   } catch (err) {
-    problem.value = err.message || 'Could not reach the store.'
     try {
       await request('store')
     } catch {
       /* Keep the last catalog and unsent cart available offline. */
     }
+    problem.value = err.message || 'Could not reach the store.'
   } finally {
     busy.value = false
   }
@@ -81,6 +93,7 @@ export async function run(action) {
 const bucket = () => catalog.mode + ':v1:' + (store.user?.id || 'visitor')
 const empty = () => ({ cart: {}, saved: [], compare: [], request: '', method: 'Pickup' })
 export const bag = reactive(empty())
+let restoring = false
 export function restore() {
   let data
   try {
@@ -90,6 +103,7 @@ export function restore() {
   }
   const ids = store.products.map((p) => p.id)
   const valid = (list) => (Array.isArray(list) ? ids.filter((id) => list.includes(id)) : [])
+  restoring = true
   Object.assign(bag, empty(), {
     saved: valid(data?.saved),
     compare: valid(data?.compare).slice(0, 3),
@@ -100,8 +114,10 @@ export function restore() {
   }
   bag.method = data?.method === 'Delivery' ? 'Delivery' : 'Pickup'
   bag.request = typeof data?.request === 'string' ? data.request : ''
+  restoring = false
 }
 export function persist() {
+  if (restoring) return
   try {
     localStorage.setItem(bucket(), JSON.stringify(bag))
   } catch {
@@ -163,14 +179,16 @@ export function rating(id) {
 }
 export async function checkout(method) {
   if (!store.user) await identify('guest')
-  if (!bag.request) bag.request = crypto.randomUUID()
+  const retry = bag.request
+  if (!retry) bag.request = crypto.randomUUID()
   const items = lines.value.map(({ id, qty }) => ({ id, qty }))
   let receipt
   try {
     receipt = (await request('orders', { items, method, request: bag.request })).receipt
   } catch (err) {
     // A definite rejection can be edited. With a lost response we must retry the same payload.
-    if (err.status >= 400 && err.status < 500) bag.request = ''
+    if (err.status === 412) bag.request = retry
+    else if (err.status >= 400 && err.status < 500) bag.request = ''
     throw err
   }
   // A lost response must leave the cart and idempotency key intact for a retry.

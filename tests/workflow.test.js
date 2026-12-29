@@ -150,6 +150,39 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await click(button('Confirm cancellation'))
   await until(() => one('dialog').textContent.includes('Cancelled'), 'Order cancellation')
   await click('[aria-label="Close"]')
+
+  // The cookie is shared with a second tab, but the first still shows the signed-in cart.
+  await click('.price button')
+  const firstCookie = cookie
+  cookie = ''
+  const second = await (
+    await fetch('/api/guest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopper': 'visitor' },
+      body: '{}',
+    })
+  ).json()
+  localStorage.setItem(catalog.mode + ':v1:' + second.user.id, JSON.stringify({ cart: { 2: 2 } }))
+  await click(button('Confirm reservation'))
+  await until(() => !one('dialog').open && one('[role=alert]'), 'Account change')
+  assert.equal(accepted, 2)
+  assert.equal(one('.cart b').textContent, '2')
+  assert.equal(one('[aria-label="Saved"] b'), null)
+  assert.equal(one('.tray'), null)
+  assert.deepEqual((await (await fetch('/api/store')).json()).orders, [])
+
+  // Expiry must drop the guest cart before a visitor can start a fresh checkout.
+  await click('[aria-label="Cart"]')
+  cookie = ''
+  await click(button('Confirm as guest'))
+  await until(() => !one('dialog').open && one('[role=alert]'), 'Session expiry')
+  assert.equal(one('.cart b').textContent, '0')
+  assert.equal(accepted, 2)
+  cookie = firstCookie
+  window.dispatchEvent(new Event('focus'))
+  await until(() => one('.cart b').textContent === '1', 'Original cart restored')
+  assert.equal(one('[aria-label="Saved"] b').textContent, '1')
+  assert.match(one('.tray').textContent, /Compare 2/)
   await click('[aria-label="Account"]')
   await click(button('Sign out'))
   await until(() => !one('dialog').open, 'Sign out')

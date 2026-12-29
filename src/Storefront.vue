@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowRight,
   Check,
@@ -35,7 +35,6 @@ import {
   problem,
   run,
   request,
-  restore,
 } from './shop.js'
 import Basket from './Basket.vue'
 import Account from './Account.vue'
@@ -89,12 +88,13 @@ function saved() {
   browse()
 }
 function refresh() {
-  run(async () => {
-    await request('store')
-    restore()
-  })
+  run(() => request('store'))
 }
-onMounted(refresh)
+onMounted(() => {
+  refresh()
+  window.addEventListener('focus', refresh)
+})
+onUnmounted(() => window.removeEventListener('focus', refresh))
 watch(panel, async (name) => {
   await nextTick()
   if (!name) {
