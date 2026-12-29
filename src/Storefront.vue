@@ -54,13 +54,13 @@ function backdrop(event){
   <main class="shell">
     <section class="hero">
       <div class="hero-content">
-        <span class="label">{{store.label}} &nbsp; / &nbsp; 01 — 05</span>
+        <span class="label">{{store.label}} · {{store.products.length}} {{vehicles?'models':'devices'}}</span>
         <h1>{{store.pitch}}</h1>
         <p>{{store.subtitle}}</p>
         <button class="action" @click="browse">Shop the collection <ArrowRight/></button>
       </div>
       <button class="feature" :aria-label="'View featured '+store.products[0].name" @click="open('Details',1)">
-        <img :src="picture(1)" alt="">
+        <img src="/showcase.svg" alt="">
         <span>{{store.products[0].name}} <ChevronRight/></span>
       </button>
     </section>

@@ -33,7 +33,7 @@ img{display:block;width:100%;height:auto}
 .hero::before,.hero::after{content:"";position:absolute;z-index:-1;border:1px solid #ffffff35;border-radius:50%;width:75%;aspect-ratio:1;right:-20%;top:-40%}
 .hero::after{right:-26%;top:-34%}
 h1,h2,h3{letter-spacing:-.045em;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(2.3rem,5.4vw,4.8rem);max-width:13ch;margin:18px 0;font-weight:745;letter-spacing:-.063em}
+h1{font-size:clamp(2.3rem,5.4vw,4.8rem);max-width:13ch;margin:18px 0;font-weight:745;letter-spacing:-.045em}
 h2{font-size:clamp(1.65rem,3vw,2.35rem)}
 h2 small{font-size:1rem;letter-spacing:0;vertical-align:middle}
 h3{font-size:1.35rem}
@@ -44,7 +44,7 @@ small,dt{font-size:.83rem;font-weight:550}
 .hero .action{background:var(--accent);color:var(--ink)}
 .hero .action:hover{background:white}
 .feature{position:relative;align-self:stretch;min-width:0;display:grid;place-items:center}
-.feature img{max-height:375px;object-fit:contain;transition:transform .25s ease}
+.feature img{max-height:375px;filter:drop-shadow(0 16px 24px #0a0c1b33);object-fit:contain;transition:transform .25s ease}
 .feature:hover img,.photo:hover img{transform:scale(1.045)}
 .feature span{justify-self:end;font-size:.9rem;display:flex;align-items:center;gap:5px}
 #collection{padding:44px 0 56px;scroll-margin-top:1rem}
@@ -106,7 +106,7 @@ th img{min-width:108px;margin-bottom:8px;border-radius:8px}
   .hero{grid-template-columns:1fr;padding:24px;gap:14px}
   .hero h1{font-size:clamp(2rem,8vw,3rem);margin:10px 0;max-width:16ch}
   .hero p{font-size:.96rem;margin-bottom:18px}
-  .feature img{height:172px}.feature span{font-size:.8rem}
+  .feature img{height:clamp(155px,48vw,240px)}.feature span{font-size:.8rem}
   .filters{width:100%;margin-top:6px}
   #collection{padding-top:28px}.grid{gap:12px}
   .mast nav{gap:3px}.logo{font-size:1.1rem}.pills button{padding:7px 12px}
