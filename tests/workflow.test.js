@@ -103,14 +103,15 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(()=>button('Browse the collection'),'Visit cancellation')
   await click(button('Browse the collection'))
   await click('.price button')
-  await click('[aria-label^=Increase]')
-  assert.equal(one('.line strong').textContent,'2')
+  const units=catalog.products[0].stock
+  for(let i=1;i<units;i++) await click('[aria-label^=Increase]')
+  assert.equal(one('.line strong').textContent,String(units))
   fail=true
   await click(button('Confirm reservation'))
-  await until(()=>one('[role=alert]') && button('Confirm reservation'),'Dropped response')
-  assert.equal(one('.line strong').textContent,'2')
+  await until(()=>one('[role=alert]') && button('Recover receipt'),'Dropped response')
+  assert.equal(one('.line strong').textContent,String(units))
   fail=false
-  await click(button('Confirm reservation'))
+  await click(button('Recover receipt'))
   await until(()=>button('Cancel reservation'),'Checkout retry')
   assert.equal(all('dialog article').length,1)
   assert.equal(accepted,2)

@@ -23,7 +23,7 @@ export function notify(text) {
 export async function request(path, data) {
   const res=await fetch('/api/'+path,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {})
   const state=await res.json()
-  if(!res.ok) throw new Error(state.error)
+  if(!res.ok) throw Object.assign(new Error(state.error),{status:res.status})
   Object.assign(store,state)
   return state
 }
@@ -40,7 +40,7 @@ export async function run(action) {
 
 // Keep customer data in separate browser buckets, including when two shoppers share a device.
 const bucket=()=>catalog.mode+':v1:'+(store.user?.id||'visitor')
-const empty=()=>({cart:{},saved:[],compare:[],request:''})
+const empty=()=>({cart:{},saved:[],compare:[],request:'',method:'Pickup'})
 export const bag=reactive(empty())
 export function restore() {
   let data
@@ -52,6 +52,7 @@ export function restore() {
     const qty=data?.cart?.[id]
     if(Number.isInteger(qty)&&qty>0&&qty<=50)bag.cart[id]=qty
   }
+  bag.method=data?.method==='Delivery'?'Delivery':'Pickup'
   bag.request=typeof data?.request==='string'?data.request:''
 }
 export function persist() {
@@ -107,7 +108,14 @@ export async function checkout(method){
   if(!store.user) await identify('guest')
   if(!bag.request)bag.request=crypto.randomUUID()
   const items=lines.value.map(({id,qty})=>({id,qty}))
-  const {receipt}=await request('orders',{items,method,request:bag.request})
+  let receipt
+  try {
+    receipt=(await request('orders',{items,method,request:bag.request})).receipt
+  } catch(err) {
+    // A definite rejection can be edited. With a lost response we must retry the same payload.
+    if(err.status>=400 && err.status<500)bag.request=''
+    throw err
+  }
   // A lost response must leave the cart and idempotency key intact for a retry.
   bag.cart={}
   bag.request=''
