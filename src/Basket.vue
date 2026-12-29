@@ -72,7 +72,7 @@ import {
       <button
         class="action"
         :disabled="busy || (!bag.request && lines.some((p) => p.qty > p.stock))"
-        @click="run(() => checkout(bag.method))"
+        @click="run(checkout)"
       >
         {{
           busy

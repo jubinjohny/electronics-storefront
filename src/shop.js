@@ -129,6 +129,7 @@ export function changeAccount(previous, transfer) {
   const transferBag = JSON.parse(JSON.stringify(bag))
   restore()
   if (transfer) {
+    if (Object.keys(transferBag.cart).length) bag.method = transferBag.method
     for (const [key, qty] of Object.entries(transferBag.cart)) {
       bag.cart[key] = Math.min(50, (bag.cart[key] || 0) + qty)
     }
@@ -177,14 +178,14 @@ export function rating(id) {
   const rows = store.reviews.filter((r) => r.product === id)
   return rows.length ? (rows.reduce((n, r) => n + r.rating, 0) / rows.length).toFixed(1) : ''
 }
-export async function checkout(method) {
+export async function checkout() {
   if (!store.user) await identify('guest')
   const retry = bag.request
   if (!retry) bag.request = crypto.randomUUID()
   const items = lines.value.map(({ id, qty }) => ({ id, qty }))
   let receipt
   try {
-    receipt = (await request('orders', { items, method, request: bag.request })).receipt
+    receipt = (await request('orders', { items, method: bag.method, request: bag.request })).receipt
   } catch (err) {
     // A definite rejection can be edited. With a lost response we must retry the same payload.
     if (err.status === 412) bag.request = retry

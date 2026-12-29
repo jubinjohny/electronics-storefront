@@ -188,4 +188,19 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => !one('dialog').open, 'Sign out')
   await click('[aria-label="Orders"]')
   assert.ok(button('Browse the collection'))
+  await click(button('Browse the collection'))
+
+  // Choosing delivery precedes the first guest session, and a retry must use the same choice.
+  await click('.price button')
+  await fill('dialog select', 'Delivery')
+  fail = true
+  await click(button('Confirm as guest'))
+  await until(() => one('[role=alert]') && button('Recover receipt'), 'Lost guest confirmation')
+  assert.equal(one('dialog select').value, 'Delivery')
+  assert.ok(one('dialog select').disabled)
+  fail = false
+  await click(button('Recover receipt'))
+  await until(() => button('Cancel reservation'), 'Guest delivery retry')
+  assert.equal(all('dialog article').length, 1)
+  assert.match(one('dialog article').textContent, /Reserved · Delivery/)
 })
