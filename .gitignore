@@ -23,3 +23,8 @@ pnpm-debug.log*
 
 # Private local store state
 .data/
+
+.vs/
+**/obj/
+**/bin/
+*.user
