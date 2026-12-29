@@ -732,7 +732,7 @@ dd {
   }
   .photo img {
     aspect-ratio: 1;
-    object-fit: cover;
+    object-fit: contain;
   }
   .spec-line {
     font-size: 0.83rem;
