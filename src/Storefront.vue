@@ -63,6 +63,11 @@ const visible = computed(() => {
   if (sort.value === 'Top rated') list.sort((a, b) => Number(rating(b.id)) - Number(rating(a.id)))
   return list
 })
+function changeComparison(event, id) {
+  toggle('compare', id)
+  // Revert the checkbox when the comparison already contains three items.
+  event.target.checked = bag.compare.includes(id)
+}
 function reset() {
   query.value = ''
   category.value = 'All'
@@ -229,10 +234,7 @@ function backdrop(event) {
                 ><input
                   type="checkbox"
                   :checked="bag.compare.includes(p.id)"
-                  @change="
-                    toggle('compare', p.id)
-                    $event.target.checked = bag.compare.includes(p.id)
-                  "
+                  @change="changeComparison($event, p.id)"
                 />
                 Compare</label
               >
