@@ -1,4 +1,4 @@
-import catalog from '../catalog.json' with { type:'json' }
+import catalog from '../catalog.json' with { type: 'json' }
 import { check } from './db.js'
 export function setupCommunity(db) {
   db.exec(`
@@ -11,41 +11,68 @@ export function setupCommunity(db) {
   `)
 }
 export function reviews(db) {
-  return db.prepare('SELECT product,handle,rating,comment FROM reviews JOIN users ON owner=users.id ORDER BY reviews.rowid DESC').all()
+  return db
+    .prepare(
+      'SELECT product,handle,rating,comment FROM reviews JOIN users ON owner=users.id ORDER BY reviews.rowid DESC',
+    )
+    .all()
 }
-export function review(db, user, {product,rating,comment}) {
-  check(user.handle,'Sign in to publish a review.',401)
-  check(catalog.products.some(p=>p.id===product),'Choose an item.')
-  check(Number.isInteger(rating) && rating>=1 && rating<=5,'Choose a rating.')
-  check(typeof comment === 'string' && comment.trim().length>1 && comment.length<=500,'Enter 2–500 characters.')
-  db.prepare(`INSERT INTO reviews VALUES(?,?,?,?) ON CONFLICT(product,owner)
-    DO UPDATE SET rating=excluded.rating,comment=excluded.comment`).run(product,user.id,rating,comment.trim())
+export function review(db, user, { product, rating, comment }) {
+  check(user.handle, 'Sign in to publish a review.', 401)
+  check(
+    catalog.products.some((p) => p.id === product),
+    'Choose an item.',
+  )
+  check(Number.isInteger(rating) && rating >= 1 && rating <= 5, 'Choose a rating.')
+  check(
+    typeof comment === 'string' && comment.trim().length > 1 && comment.length <= 500,
+    'Enter 2–500 characters.',
+  )
+  db.prepare(
+    `INSERT INTO reviews VALUES(?,?,?,?) ON CONFLICT(product,owner)
+    DO UPDATE SET rating=excluded.rating,comment=excluded.comment`,
+  ).run(product, user.id, rating, comment.trim())
 }
 
 export function schedule(db, owner) {
-  const mine=db.prepare('SELECT product,starts FROM appointments WHERE owner=? AND starts>? ORDER BY starts')
-    .all(owner,new Date().toISOString())
-  const reserved=new Set(db.prepare('SELECT starts FROM appointments WHERE starts>?').all(new Date().toISOString()).map(r=>r.starts))
-  const slots=[]
+  const mine = db
+    .prepare('SELECT product,starts FROM appointments WHERE owner=? AND starts>? ORDER BY starts')
+    .all(owner, new Date().toISOString())
+  const reserved = new Set(
+    db
+      .prepare('SELECT starts FROM appointments WHERE starts>?')
+      .all(new Date().toISOString())
+      .map((r) => r.starts),
+  )
+  const slots = []
   // Use calendar days in the local showroom timezone rather than repeated 24-hour intervals across DST.
-  for(let d=1;d<=7;d++) {
-    const day=new Date()
-    day.setDate(day.getDate()+d)
-    if(day.getDay()===0) continue
-    for (const hour of [10,12,14,16]) {
-      day.setHours(hour,0,0,0)
-      if(!reserved.has(day.toISOString())) slots.push(day.toISOString())
+  for (let d = 1; d <= 7; d++) {
+    const day = new Date()
+    day.setDate(day.getDate() + d)
+    if (day.getDay() === 0) continue
+    for (const hour of [10, 12, 14, 16]) {
+      day.setHours(hour, 0, 0, 0)
+      if (!reserved.has(day.toISOString())) slots.push(day.toISOString())
     }
   }
-  return {mine,slots}
+  return { mine, slots }
 }
-export function book(db, owner, {product,starts}) {
-  check(catalog.products.some(p=>p.id===product),'Choose a product.')
-  if(starts===null) {
-    db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner,product)
+export function book(db, owner, { product, starts }) {
+  check(
+    catalog.products.some((p) => p.id === product),
+    'Choose a product.',
+  )
+  if (starts === null) {
+    db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner, product)
     return
   }
-  check(schedule(db,owner).slots.includes(starts),'This slot is unavailable. Choose a new time.',409)
-  db.prepare(`INSERT INTO appointments VALUES(?,?,?) ON CONFLICT(owner,product)
-    DO UPDATE SET starts=excluded.starts`).run(owner,product,starts)
+  check(
+    schedule(db, owner).slots.includes(starts),
+    'This slot is unavailable. Choose a new time.',
+    409,
+  )
+  db.prepare(
+    `INSERT INTO appointments VALUES(?,?,?) ON CONFLICT(owner,product)
+    DO UPDATE SET starts=excluded.starts`,
+  ).run(owner, product, starts)
 }

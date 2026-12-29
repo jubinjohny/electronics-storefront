@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import catalog from '../catalog.json' with { type: 'json' }
 
 const derive = promisify(scrypt)
-export const digest = token => createHash('sha256').update(token).digest('hex')
+export const digest = (token) => createHash('sha256').update(token).digest('hex')
 export function check(condition, message, status = 400) {
   if (!condition) throw Object.assign(new Error(message), { status })
 }
@@ -25,11 +25,14 @@ export function database(file) {
 
 export function products(db) {
   const find = db.prepare('SELECT qty FROM stock WHERE id=?')
-  return catalog.products.map(p => ({ ...p, stock: find.get(p.id).qty }))
+  return catalog.products.map((p) => ({ ...p, stock: find.get(p.id).qty }))
 }
 
 export function current(db, token) {
-  return db.prepare('SELECT id,handle FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?')
+  return db
+    .prepare(
+      'SELECT id,handle FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?',
+    )
     .get(digest(token), Date.now())
 }
 
@@ -42,23 +45,39 @@ export async function signIn(db, action, data, token) {
     user = { id: randomUUID() }
     db.prepare('INSERT INTO users(id) VALUES(?)').run(user.id)
   } else {
-    check(/^[a-z0-9_.-]{3,32}$/i.test(handle), 'Use 3–32 letters, numbers, dots, dashes or underscores.')
-    check(typeof secret === 'string' && secret.length >= 10 && secret.length <= 128, 'Choose a password of 10–128 characters.')
+    check(
+      /^[a-z0-9_.-]{3,32}$/i.test(handle),
+      'Use 3–32 letters, numbers, dots, dashes or underscores.',
+    )
+    check(
+      typeof secret === 'string' && secret.length >= 10 && secret.length <= 128,
+      'Choose a password of 10–128 characters.',
+    )
     user = db.prepare('SELECT * FROM users WHERE handle=?').get(handle)
     if (action === 'register') {
       check(!user, 'This username is already taken.', 409)
       const salt = randomBytes(16).toString('hex')
       const verifier = await derive(secret, salt, 64)
       user = { id: randomUUID() }
-      const result = db.prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)').run(user.id, handle, salt, verifier)
+      const result = db
+        .prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)')
+        .run(user.id, handle, salt, verifier)
       check(result.changes, 'This username is already taken.', 409)
     } else {
       const candidate = await derive(secret, user?.salt || 'unknown', 64)
-      check(user && timingSafeEqual(user.verifier, candidate), 'Incorrect username or password.', 401)
+      check(
+        user && timingSafeEqual(user.verifier, candidate),
+        'Incorrect username or password.',
+        401,
+      )
     }
   }
   const fresh = randomBytes(32).toString('hex')
   db.prepare('DELETE FROM sessions WHERE token=? OR expires<=?').run(digest(token), Date.now())
-  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(fresh), user.id, Date.now() + 7 * 86400000)
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(
+    digest(fresh),
+    user.id,
+    Date.now() + 7 * 86400000,
+  )
   return fresh
 }

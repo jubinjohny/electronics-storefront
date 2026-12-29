@@ -5,123 +5,154 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import { build } from 'vite'
 import { app } from '../server/http.js'
-import catalog from '../catalog.json' with { type:'json' }
+import catalog from '../catalog.json' with { type: 'json' }
 
-test('compiled client, real HTTP and SQLite complete the shopper journey', async t=>{
-  await build({logLevel:'error'})
-  const server=app(':memory:').listen(0,'127.0.0.1')
-  await once(server,'listening')
-  t.after(()=>server.close())
-  const base='http://127.0.0.1:'+server.address().port
-  const fetchHTTP=globalThis.fetch
-  const html=await (await fetchHTTP(base)).text()
-  const {window}=new JSDOM(html,{url:base})
-  const {document,Event}=window
-  t.after(()=>window.close())
-  Object.assign(globalThis,{window,document})
-  for(const key of ['Document','ShadowRoot','Element','SVGElement','Node','MutationObserver','HTMLElement','HTMLInputElement','HTMLSelectElement','localStorage','Event','MouseEvent']){
-    Object.defineProperty(globalThis,key,{value:window[key],configurable:true})
+test('compiled client, real HTTP and SQLite complete the shopper journey', async (t) => {
+  await build({ logLevel: 'error' })
+  const server = app(':memory:').listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const base = 'http://127.0.0.1:' + server.address().port
+  const fetchHTTP = globalThis.fetch
+  const html = await (await fetchHTTP(base)).text()
+  const { window } = new JSDOM(html, { url: base })
+  const { document, Event } = window
+  t.after(() => window.close())
+  Object.assign(globalThis, { window, document })
+  for (const key of [
+    'Document',
+    'ShadowRoot',
+    'Element',
+    'SVGElement',
+    'Node',
+    'MutationObserver',
+    'HTMLElement',
+    'HTMLInputElement',
+    'HTMLSelectElement',
+    'localStorage',
+    'Event',
+    'MouseEvent',
+  ]) {
+    Object.defineProperty(globalThis, key, { value: window[key], configurable: true })
   }
   // jsdom has no native top layer or layout. Track the dialog lifecycle separately from visual checks.
-  window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
-  window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
-  window.scrollTo=window.HTMLElement.prototype.scrollIntoView=()=>{}
-  const errors=[]
-  t.mock.method(console,'error',(...args)=>errors.push(String(args[0])))
-  t.after(()=>assert.deepEqual(errors,[]))
-  let cookie='',fail=false,accepted=0
-  globalThis.fetch=async(url,options={})=>{
-    const response=await fetchHTTP(new URL(url,base),{...options,headers:{...options.headers,cookie}})
-    cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie
-    if(url==='/api/orders' && response.ok){
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  window.HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+  window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {}
+  const errors = []
+  t.mock.method(console, 'error', (...args) => errors.push(String(args[0])))
+  t.after(() => assert.deepEqual(errors, []))
+  let cookie = '',
+    fail = false,
+    accepted = 0
+  globalThis.fetch = async (url, options = {}) => {
+    const response = await fetchHTTP(new URL(url, base), {
+      ...options,
+      headers: { ...options.headers, cookie },
+    })
+    cookie = response.headers.get('set-cookie')?.split(';')[0] || cookie
+    if (url === '/api/orders' && response.ok) {
       accepted++
-      if(fail)throw new Error('Connection interrupted')
+      if (fail) throw new Error('Connection interrupted')
     }
     return response
   }
-  const one=s=>document.querySelector(s)
-  const all=s=>Array.from(document.querySelectorAll(s))
-  const button=label=>all('button').find(b=>b.textContent.trim()===label)
-  async function until(fn,msg){
-    for(let n=0;n<200;n++){if(fn())return;await wait(10)}
-    assert.fail(msg+' · '+(one('[role=alert]')?.textContent||'no error message'))
+  const one = (s) => document.querySelector(s)
+  const all = (s) => Array.from(document.querySelectorAll(s))
+  const button = (label) => all('button').find((b) => b.textContent.trim() === label)
+  async function until(fn, msg) {
+    for (let n = 0; n < 200; n++) {
+      if (fn()) return
+      await wait(10)
+    }
+    assert.fail(msg + ' · ' + (one('[role=alert]')?.textContent || 'no error message'))
   }
-  async function click(el){
-    if(typeof el==='string')el=one(el)
+  async function click(el) {
+    if (typeof el === 'string') el = one(el)
     assert.ok(el && !el.disabled, 'Missing or disabled control')
     el.click()
     await wait(5)
   }
-  async function fill(selector,value){
-    const el=one(selector)
-    assert.ok(el,selector)
-    el.value=value
-    el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}))
+  async function fill(selector, value) {
+    const el = one(selector)
+    assert.ok(el, selector)
+    el.value = value
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
     await wait(5)
   }
-  await import(new URL('../dist'+one('script').getAttribute('src'),import.meta.url))
-  await until(()=>one('.price button:not(:disabled)'),'Load inventory')
-  assert.equal(all('.card').length,5)
-  await fill('[type=search]','Missing item')
+  await import(new URL('../dist' + one('script').getAttribute('src'), import.meta.url))
+  await until(() => one('.price button:not(:disabled)'), 'Load inventory')
+  assert.equal(all('.card').length, 5)
+  await fill('[type=search]', 'Missing item')
   assert.ok(one('.empty'))
   await click('.logo')
-  assert.equal(all('.card').length,5)
-  await fill('[aria-label="Sort by"]','Low price')
-  assert.equal(one('.card h3').textContent,catalog.products.toSorted((a,b)=>a.price-b.price)[0].name)
+  assert.equal(all('.card').length, 5)
+  await fill('[aria-label="Sort by"]', 'Low price')
+  assert.equal(
+    one('.card h3').textContent,
+    catalog.products.toSorted((a, b) => a.price - b.price)[0].name,
+  )
   await click('.heart')
   await click('[aria-label="Saved"]')
-  assert.equal(all('.card').length,1)
+  assert.equal(all('.card').length, 1)
   await click('.logo')
   await click(all('.compare input')[0])
   await click(all('.compare input')[1])
   await click('.tray .action')
-  assert.equal(all('thead th').length,3)
-  one('dialog').dispatchEvent(new Event('cancel',{cancelable:true}))
+  assert.equal(all('thead th').length, 3)
+  one('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))
   await wait(5)
   assert.ok(!one('dialog').open)
   await click('.photo')
   await click('[aria-label="View 2"]')
-  assert.match(one('.hero-photo').src,/item-1-2.svg/)
-  one('dialog').dispatchEvent(new MouseEvent('click',{clientX:55,clientY:55}))
+  assert.match(one('.hero-photo').src, /item-1-2.svg/)
+  one('dialog').dispatchEvent(new MouseEvent('click', { clientX: 55, clientY: 55 }))
   await wait(5)
   assert.ok(!one('dialog').open)
   await click('[aria-label="Account"]')
   await click(button('Create an account'))
-  await fill('[autocomplete=username]','sample-shopper')
-  await fill('input[type=password]','just-a-test-phrase')
+  await fill('[autocomplete=username]', 'sample-shopper')
+  await fill('input[type=password]', 'just-a-test-phrase')
   await click('dialog form .action')
-  await until(()=>!one('dialog').open,'Registration')
+  await until(() => !one('dialog').open, 'Registration')
   await click('.photo')
-  await fill('dialog textarea','Great finish!')
+  await fill('dialog textarea', 'Great finish!')
   await click(button('Save review'))
-  await until(()=>one('dialog').textContent.includes('5 / 5 · sample-shopper'),'Review submission')
-  await fill('dialog form select',one('dialog form select').options[1].value)
+  await until(
+    () => one('dialog').textContent.includes('5 / 5 · sample-shopper'),
+    'Review submission',
+  )
+  await fill('dialog form select', one('dialog form select').options[1].value)
   await click(button('Confirm visit'))
-  await until(()=>button('Cancel visit'),'Visit confirmation')
+  await until(() => button('Cancel visit'), 'Visit confirmation')
   await click(button('Cancel visit'))
   await click(button('Confirm cancellation'))
-  await until(()=>button('Browse the collection'),'Visit cancellation')
+  await until(() => button('Browse the collection'), 'Visit cancellation')
   await click(button('Browse the collection'))
   await click('.price button')
-  const units=catalog.products[0].stock
-  for(let i=1;i<units;i++) await click('[aria-label^=Increase]')
-  assert.equal(one('.line strong').textContent,String(units))
-  fail=true
+  const units = catalog.products[0].stock
+  for (let i = 1; i < units; i++) await click('[aria-label^=Increase]')
+  assert.equal(one('.line strong').textContent, String(units))
+  fail = true
   await click(button('Confirm reservation'))
-  await until(()=>one('[role=alert]') && button('Recover receipt'),'Dropped response')
-  assert.equal(one('.line strong').textContent,String(units))
-  fail=false
+  await until(() => one('[role=alert]') && button('Recover receipt'), 'Dropped response')
+  assert.equal(one('.line strong').textContent, String(units))
+  fail = false
   await click(button('Recover receipt'))
-  await until(()=>button('Cancel reservation'),'Checkout retry')
-  assert.equal(all('dialog article').length,1)
-  assert.equal(accepted,2)
+  await until(() => button('Cancel reservation'), 'Checkout retry')
+  assert.equal(all('dialog article').length, 1)
+  assert.equal(accepted, 2)
   await click(button('Cancel reservation'))
   await click(button('Confirm cancellation'))
-  await until(()=>one('dialog').textContent.includes('Cancelled'),'Order cancellation')
+  await until(() => one('dialog').textContent.includes('Cancelled'), 'Order cancellation')
   await click('[aria-label="Close"]')
   await click('[aria-label="Account"]')
   await click(button('Sign out'))
-  await until(()=>!one('dialog').open,'Sign out')
+  await until(() => !one('dialog').open, 'Sign out')
   await click('[aria-label="Orders"]')
   assert.ok(button('Browse the collection'))
 })

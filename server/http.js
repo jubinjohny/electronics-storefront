@@ -7,77 +7,121 @@ import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
 const cookie = 'shop_' + catalog.mode
-const kinds = {'.txt':'text/plain','.html':'text/html', '.svg':'image/svg+xml', '.css':'text/css', '.js':'text/javascript'}
-const readBody = async req => {
-  check(req.headers['content-type']?.split(';')[0]==='application/json','Expected JSON.',415)
-  let body=''
+const kinds = {
+  '.txt': 'text/plain',
+  '.html': 'text/html',
+  '.svg': 'image/svg+xml',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+}
+const readBody = async (req) => {
+  check(req.headers['content-type']?.split(';')[0] === 'application/json', 'Expected JSON.', 415)
+  let body = ''
   for await (const chunk of req.setEncoding('utf8')) {
-    body+=chunk
-    check(body.length<=16384,'Body too large.',413)
+    body += chunk
+    check(body.length <= 16384, 'Body too large.', 413)
   }
   let parsed
-  try {parsed=JSON.parse(body)} catch {check(false,'Invalid JSON.')}
-  check(parsed && typeof parsed==='object' && !Array.isArray(parsed),'Invalid body.')
+  try {
+    parsed = JSON.parse(body)
+  } catch {
+    check(false, 'Invalid JSON.')
+  }
+  check(parsed && typeof parsed === 'object' && !Array.isArray(parsed), 'Invalid body.')
   return parsed
 }
 
 export function app(file, dev) {
-  const db=database(file)
+  const db = database(file)
   setupOrders(db)
   setupCommunity(db)
-  const server=createServer(async (req,res)=>{
-    const send=(status,value)=> {
-      res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
+  const server = createServer(async (req, res) => {
+    const send = (status, value) => {
+      res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      })
       res.end(JSON.stringify(value))
     }
-    res.setHeader('X-Content-Type-Options','nosniff')
-    res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
     try {
-      const host=req.headers.host
-      check(/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host),'Local requests only.',403)
-      const path=new URL(req.url,'http://'+host).pathname
-      if(!path.startsWith('/api/')){
-        if(dev) return dev.middlewares(req,res)
-        const asset=path==='/'?'/index.html':path
-        check(req.method==='GET' && /^\/(?:assets\/)?[a-zA-Z0-9_.-]+$/.test(asset) && kinds[extname(asset)],'Not found.',404)
-        const bytes=await readFile(new URL('../dist'+asset,import.meta.url))
-        res.writeHead(200,{'Content-Type':kinds[extname(asset)],'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"})
+      const host = req.headers.host
+      check(/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host), 'Local requests only.', 403)
+      const path = new URL(req.url, 'http://' + host).pathname
+      if (!path.startsWith('/api/')) {
+        if (dev) return dev.middlewares(req, res)
+        const asset = path === '/' ? '/index.html' : path
+        check(
+          req.method === 'GET' &&
+            /^\/(?:assets\/)?[a-zA-Z0-9_.-]+$/.test(asset) &&
+            kinds[extname(asset)],
+          'Not found.',
+          404,
+        )
+        const bytes = await readFile(new URL('../dist' + asset, import.meta.url))
+        res.writeHead(200, {
+          'Content-Type': kinds[extname(asset)],
+          'Content-Security-Policy':
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+        })
         return res.end(bytes)
       }
-      let token=(req.headers.cookie||'').split('; ').find(x=>x.startsWith(cookie+'='))?.split('=')[1]||''
-      let shopper=current(db,token)
+      let token =
+        (req.headers.cookie || '')
+          .split('; ')
+          .find((x) => x.startsWith(cookie + '='))
+          ?.split('=')[1] || ''
+      let shopper = current(db, token)
       const snapshot = () => ({
-        ...catalog, products:products(db),reviews:reviews(db),user:shopper||null,
-        orders:shopper?history(db,shopper.id):[], ...schedule(db,shopper?.id||'')
+        ...catalog,
+        products: products(db),
+        reviews: reviews(db),
+        user: shopper || null,
+        orders: shopper ? history(db, shopper.id) : [],
+        ...schedule(db, shopper?.id || ''),
       })
-      if (req.method==='GET' && path==='/api/store') return send(200,snapshot())
-      check(req.method==='POST','Not found.',404)
-      check(!req.headers.origin || req.headers.origin==='http://'+host,'Invalid request origin.',403)
-      const action=path.slice(5)
-      const data=await readBody(req)
-      if(['guest','login','register','logout'].includes(action)){
-        if(action==='logout') {
+      if (req.method === 'GET' && path === '/api/store') return send(200, snapshot())
+      check(req.method === 'POST', 'Not found.', 404)
+      check(
+        !req.headers.origin || req.headers.origin === 'http://' + host,
+        'Invalid request origin.',
+        403,
+      )
+      const action = path.slice(5)
+      const data = await readBody(req)
+      if (['guest', 'login', 'register', 'logout'].includes(action)) {
+        if (action === 'logout') {
           db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token))
-          token=''
-        } else token=await signIn(db,action,data,token)
-        shopper=current(db,token)
-        res.setHeader('Set-Cookie',cookie+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(token?604800:0))
-        return send(200,snapshot())
+          token = ''
+        } else token = await signIn(db, action, data, token)
+        shopper = current(db, token)
+        res.setHeader(
+          'Set-Cookie',
+          cookie +
+            '=' +
+            token +
+            '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' +
+            (token ? 604800 : 0),
+        )
+        return send(200, snapshot())
       }
-      check(shopper,'Your session expired. Please sign in again.',401)
+      check(shopper, 'Your session expired. Please sign in again.', 401)
       let receipt
-      if(action==='orders') receipt=place(db,shopper.id,data)
-      else if(action==='cancel') receipt=cancel(db,shopper.id,data.id)
-      else if(action==='review') review(db,shopper,data)
-      else if(action==='visit') book(db,shopper.id,data)
-      else check(false,'Not found.',404)
-      send(200,{...snapshot(),receipt})
-    } catch(err) {
-      if(err.code==='ENOENT') return send(404,{error:'Not found.'})
-      if(!err.status) console.error(err.message)
-      send(err.status||500,{error:err.status?err.message:'Could not finish the request. Try again.'})
+      if (action === 'orders') receipt = place(db, shopper.id, data)
+      else if (action === 'cancel') receipt = cancel(db, shopper.id, data.id)
+      else if (action === 'review') review(db, shopper, data)
+      else if (action === 'visit') book(db, shopper.id, data)
+      else check(false, 'Not found.', 404)
+      send(200, { ...snapshot(), receipt })
+    } catch (err) {
+      if (err.code === 'ENOENT') return send(404, { error: 'Not found.' })
+      if (!err.status) console.error(err.message)
+      send(err.status || 500, {
+        error: err.status ? err.message : 'Could not finish the request. Try again.',
+      })
     }
   })
-  server.on('close',()=>db.close())
+  server.on('close', () => db.close())
   return server
 }
