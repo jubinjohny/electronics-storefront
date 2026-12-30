@@ -30,6 +30,38 @@ test('totals come from inventory and request retries reserve only once', () => {
   assert.equal(history(db, 'one')[0].status, 'Cancelled')
   db.close()
 })
+test('recover the original quote across catalog edits without accepting a different cart', (t) => {
+  const db = fixture()
+  t.after(() => db.close())
+  const items = [
+    { id: 1, qty: 1 },
+    { id: 2, qty: 1 },
+  ]
+  const first = place(db, 'one', { ...order, items })
+  const stock = products(db)
+  const lines = first.lines.map((line) => ({
+    ...line,
+    name: 'Previous ' + line.name,
+    price: line.price - 100,
+  }))
+  const total = first.total - 200
+  db.prepare('UPDATE orders SET lines=?, total=? WHERE id=?').run(
+    JSON.stringify(lines),
+    total,
+    first.id,
+  )
+  assert.deepEqual(place(db, 'one', { ...order, items: [...items].reverse() }), {
+    ...first,
+    lines,
+    total,
+  })
+  for (const changed of [[items[0]], [items[0], items[0]], [items[0], { id: 2, qty: 2 }]]) {
+    assert.throws(() => place(db, 'one', { ...order, items: changed }), { status: 409 })
+  }
+  assert.deepEqual(products(db), stock)
+  assert.equal(history(db, 'one').length, 1)
+})
+
 test('failed orders roll back the entire cart', () => {
   const db = fixture()
   const before = products(db)

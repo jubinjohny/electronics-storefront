@@ -94,6 +94,20 @@ export function place(db, owner, { items, request, method }) {
     const previous = db
       .prepare('SELECT * FROM orders WHERE owner=? AND request=?')
       .get(owner, request)
+    if (previous) {
+      // Recover the saved quote even when a catalog update changed names, prices or display order.
+      const saved = receipt(previous)
+      const quantities = new Map(items.map((item) => [item?.id, item?.qty]))
+      check(
+        saved.method === method &&
+          quantities.size === items.length &&
+          items.length === saved.lines.length &&
+          saved.lines.every((line) => quantities.get(line.id) === line.qty),
+        'Checkout reference already used.',
+        409,
+      )
+      return saved
+    }
     const all = products(db)
     const seen = new Set()
     const lines = items.map((item) => {
@@ -103,14 +117,6 @@ export function place(db, owner, { items, request, method }) {
       check(Number.isInteger(item.qty) && item.qty >= 1 && item.qty <= 50, 'Invalid quantity.')
       return { id: p.id, name: p.name, price: p.price, qty: item.qty }
     })
-    if (previous) {
-      check(
-        previous.lines === JSON.stringify(lines) && previous.method === method,
-        'Checkout reference already used.',
-        409,
-      )
-      return receipt(previous)
-    }
     const active = db
       .prepare("SELECT * FROM orders WHERE owner=? AND status IN ('Reserved','Ready','Shipped')")
       .all(owner)

@@ -44,6 +44,8 @@ Each run builds the web app and opens independent customer and staff browser con
 4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Uncollected pickups and orders awaiting dispatch expire after 72 hours. Orders shows the deadline in store time. The server releases expired inventory before showing stock or processing checkout, including after a restart. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
 5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Ending a guest session, letting it expire or signing in to an existing account cancels unshipped guest holds and releases upcoming demo times. Already dispatched shipments continue but the guest loses access to their receipts. Signing in transfers the basket and selections. Members can sign out without losing reservations. Use test credentials only.
 
+If the catalog changes while checkout is interrupted, **Recover receipt** keeps the original product names and quoted prices. Item IDs, quantities and handoff method must still match the reservation.
+
 ## Pickup, delivery and store demos
 
 Use two separate browser profiles pointed at this store. The customer and staff member need separate sessions. For an isolated practice run, set `STORE_DB` to a new absolute SQLite path before starting the server. Use the same path for every staff command. The default is `.data/store.sqlite` in this project.
