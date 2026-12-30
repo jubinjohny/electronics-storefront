@@ -59,7 +59,7 @@ export async function request(path, data) {
         }
       : {},
   )
-  const state = await res.json()
+  const { privateCode, ...state } = await res.json()
   if (!res.ok) throw Object.assign(new Error(state.error), { status: res.status })
   if (path === 'reset') return state
   const previous = bucket()
@@ -74,7 +74,7 @@ export async function request(path, data) {
     restore()
     problem.value = 'Your session changed. Check your account before continuing.'
   }
-  return state
+  return path === 'receipt-code' ? { privateCode } : state
 }
 export async function run(action) {
   if (busy.value) return

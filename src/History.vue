@@ -1,9 +1,20 @@
 <script setup>
 import { ref } from 'vue'
 import ItemReturns from './ItemReturns.vue'
+import GuestReceipt from './GuestReceipt.vue'
 import { RefreshCw } from '@lucide/vue'
 import { store, open, time, currency, busy, request, run, notify, visitName } from './shop.js'
 const confirm = ref('')
+const claim = ref('')
+const recovery = ref(null)
+function recover() {
+  run(async () => {
+    await request('claim-receipt', { code: claim.value })
+    claim.value = ''
+    if (recovery.value) recovery.value.open = false
+    notify('Guest receipt added to your orders')
+  })
+}
 function refresh() {
   confirm.value = ''
   run(async () => {
@@ -27,6 +38,20 @@ function cancel(action, data) {
     <button v-if="store.user" class="soft" :disabled="busy" @click="refresh">
       <RefreshCw /> Refresh orders
     </button>
+    <details v-if="store.user?.handle && !store.desk" ref="recovery" @toggle="!$event.target.open && (claim = '')">
+      <summary>Recover a guest receipt</summary>
+      <form class="stack" @submit.prevent="recover">
+        <p>
+          Use a private code saved before guest access expired. The completed pickup or delivery
+          and its returns will move to {{ store.user.handle }} permanently.
+        </p>
+        <label>Receipt code
+          <input v-model.trim="claim" type="password" required autocomplete="off" maxlength="64" />
+        </label>
+        <button class="action" :disabled="busy || !claim">Add receipt to my orders</button>
+      </form>
+    </details>
+    <p v-else-if="!store.user">Saved a private receipt code? Sign in to a customer account to recover it.</p>
     <template v-if="store.user && !store.user.handle">
       <p>
         Guest access ends {{ time(store.user.guestExpires) }}. Create an account before then to
@@ -87,6 +112,10 @@ function cancel(action, data) {
         ><b>{{ currency(line.qty * line.price) }}</b>
       </div>
       <h3>{{ currency(order.total) }} CAD</h3>
+      <GuestReceipt
+        v-if="store.user && !store.user.handle && !['Expired', 'Cancelled'].includes(order.status)"
+        :order="order"
+      />
       <ItemReturns v-if="order.returns" :order="order" :key="order.returns.records.length" />
       <button
         v-if="['Reserved', 'Ready'].includes(order.status)"
@@ -105,6 +134,11 @@ function cancel(action, data) {
 </template>
 
 <style scoped>
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 12px 0;
+}
 .handoff {
   background: var(--tint);
   padding: 1rem;

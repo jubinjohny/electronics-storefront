@@ -71,6 +71,9 @@ function logout() {
       <p v-if="!store.user.handle">
         Guest access ends {{ time(store.user.guestExpires) }}. Ending this session cancels
         unshipped holds and upcoming visits. You lose access to guest receipts and returns.
+        <template v-if="store.orders.some((order) => order.claimExpiry)">
+          Signing in or ending this session early also revokes saved receipt codes.
+        </template>
       </p>
       <button :disabled="busy" class="soft" @click="logout">
         {{ logoutLabel }}

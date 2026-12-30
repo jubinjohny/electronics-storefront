@@ -69,7 +69,7 @@ To remove staff access, run `node server/staff.js revoke counter`. Granting or r
 
 ## Return a device
 
-The demo uses a 14-day window measured from pickup or delivery, including weekends. No money changes hands. Guest access lasts seven days from the start of the session, even if the return deadline is later. Check the access deadline in **Orders** and choose **Create an account to keep guest history** before it expires. This keeps shipments, receipts and returns available after signing back in. Ending the session or signing in to an existing account permanently ends access to guest orders.
+The demo uses a 14-day window measured from pickup or delivery, including weekends. No money changes hands. Guest access lasts seven days from the start of the session, even if the return deadline is later. Check the access deadline in **Orders** and choose **Create an account to keep guest history** before it expires. This keeps shipments, receipts and returns available after signing back in. For a single receipt you can also save a code before expiry.
 
 1. Open **Orders → Start a return** on a completed order. Choose a device, how many units to return and a reason. **Request return** creates a reference for the simulated returns counter. Only one request per model on that order can be open at a time.
 2. The original receipt stays intact. Use **Withdraw return** before inspection to release the requested quantity for a new request. Refresh to see decisions from the other browser.
@@ -77,6 +77,14 @@ The demo uses a 14-day window measured from pickup or delivery, including weeken
 4. A timely request can still be reviewed after the deadline. Completed returns reduce the eligible quantity. Withdrawals and declines allow another request during the original window.
 
 The browser suite exercises a partial return, withdrawal, inspection and stock update. API tests cover a guest delivery across restart, competing staff decisions, account separation, deadlines and damaged goods.
+
+## Recover a guest receipt
+
+1. While the guest session is active, open **Orders → Keep this receipt after guest access ends** on the order and choose **Create 30-day receipt code**. Save it privately. Anyone who has the code can claim that receipt after expiry. The app shows it once and keeps only a digest on the server. Replace a lost code or revoke it in the same panel.
+2. Let the original session expire. Ending it early or signing in to another account revokes the code. Registering from that guest session keeps its history directly and also revokes the code. Cancellation and hold expiry clear outstanding codes.
+3. After pickup or delivery, sign in to a customer account and choose **Orders → Recover a guest receipt**. Check the account name and paste the code. This permanently adds that receipt, tracking and return history to the account. It does not restore any other orders or appointments. Staff accounts cannot claim receipts.
+
+Codes last 30 days from creation. Each works once. A receipt number alone cannot recover an order. A successful claim leaves the original 14-day return deadline unchanged. The service allows six attempts per customer account in ten minutes and clears the count on success. Protect the deployment with the proxy limits described above.
 
 ## Recover a local account
 

@@ -100,6 +100,58 @@ async function fixture(t) {
 }
 
 test(
+  engine + ' · a saved guest code recovers a delivered order after expiry on a fresh phone',
+  { timeout: 90000 },
+  async (t) => {
+    const { visit, openDesk, errors } = await fixture(t)
+    const guest = await visit(phone)
+    await guest.locator('.price button').first().click()
+    await guest.getByLabel('Handoff').selectOption('Delivery')
+    await button(guest, 'Confirm as guest').click()
+    await guest.getByText('Keep this receipt after guest access ends').click()
+    await button(guest, 'Create 30-day receipt code').click()
+    const field = guest.getByLabel('Private receipt code')
+    const code = await field.inputValue()
+    assert.match(code, /^[\w-]{43}$/)
+    assert.equal(await guest.evaluate((value) => JSON.stringify(localStorage).includes(value), code), false)
+    const receipt = await guest.locator('dialog article strong').first().innerText()
+    await fits(guest)
+    await button(guest, 'Hide code').click()
+    await field.waitFor({ state: 'detached' })
+    await guest.close()
+
+    const clerk = await visit(desktop)
+    await openDesk(clerk)
+    for (const step of ['Ship order', 'Confirm dispatch', 'Mark delivered', 'Confirm delivery']) {
+      await button(clerk, step).click()
+    }
+    await clerk.getByText('No open orders in this queue.').waitFor()
+    await clerk.close()
+
+    const now = Date.now
+    t.mock.method(Date, 'now', () => now() + 8 * 86400000)
+    const member = await visit(phone)
+    await signIn(member, 'recipient', true)
+    await button(member, 'Orders').click()
+    await member.getByText('Recover a guest receipt').click()
+    await member.getByLabel('Receipt code', { exact: true }).fill(code)
+    await button(member, 'Add receipt to my orders').click()
+    await member.getByText(receipt, { exact: true }).waitFor()
+    await member.getByText('Delivered · Delivery', { exact: true }).waitFor()
+    await button(member, 'Start a return').click()
+    await member.getByLabel('Reason for return').selectOption('Wrong model')
+    await button(member, 'Request return').click()
+    await member.getByText('Awaiting drop-off').waitFor()
+    await fits(member)
+    await member.reload()
+    await button(member, 'Orders').click()
+    await member.getByText('Awaiting drop-off').waitFor()
+    assert.deepEqual(errors, [])
+    await member.close()
+  },
+)
+
+test(
   engine + ' · guest delivery survives registration and a fresh sign-in through return inspection',
   { timeout: 90000 },
   async (t) => {
