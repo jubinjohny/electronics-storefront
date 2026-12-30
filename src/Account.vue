@@ -8,7 +8,8 @@ const create = ref(!!store.user && !store.user.handle),
 const guestHolds = computed(
   () =>
     !store.user?.handle &&
-    (store.mine.length || store.orders.some((order) => ['Reserved', 'Ready'].includes(order.status))),
+    (store.mine.length ||
+      store.orders.some((order) => ['Reserved', 'Ready'].includes(order.status))),
 )
 function submit() {
   run(async () => {
@@ -35,11 +36,14 @@ function logout() {
 <template>
   <section class="stack">
     <template v-if="store.user">
-      <button v-if="store.desk" class="soft" @click="open('Store operations')">Store operations</button>
+      <button v-if="store.desk" class="soft" @click="open('Store operations')">
+        Store operations
+      </button>
       <h3>{{ store.user.handle || 'Guest session' }}</h3>
       <button class="action" @click="open('Orders')">Orders and visits</button>
       <p v-if="!store.user.handle">
-        Ending this guest session cancels active reservations and visits.
+        Ending this session cancels unshipped holds and upcoming visits. You lose access to all
+        guest receipts, including shipped orders.
       </p>
       <button :disabled="busy" class="soft" @click="logout">
         {{
@@ -56,10 +60,7 @@ function logout() {
       <p v-if="store.user && create">
         Your new account keeps this guest session’s reservations, visits and cart.
       </p>
-      <p v-else-if="store.user">
-        Signing in moves this cart to your existing account and cancels guest reservations and
-        visits.
-      </p>
+      <p v-else-if="store.user">Signing in transfers this cart and ends the guest session.</p>
       <p>Your username appears beside reviews. Use a test password on this local demo.</p>
       <label
         >Username<input
@@ -80,7 +81,7 @@ function logout() {
           maxlength="128"
       /></label>
       <label class="row" v-if="!create && guestHolds">
-        <input type="checkbox" required /> Cancel guest reservations and visits when I sign in
+        <input type="checkbox" required /> Cancel unshipped holds and upcoming visits when I sign in
       </label>
       <button class="action" :disabled="busy">{{ create ? 'Create account' : 'Sign in' }}</button>
       <button type="button" class="text" @click="create = !create">

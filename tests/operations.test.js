@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { current, database, products, signIn } from '../server/db.js'
 import { expireVisits, visitHistory } from '../server/attendance.js'
 import { setupCommunity, book, schedule } from '../server/community.js'
-import { setupOrders, history, place, cancel } from '../server/orders.js'
+import { setupOrders, history, place, cancel, closeEndedGuests } from '../server/orders.js'
 import { setStaff, desk, adjustStock, advanceOrder, attend } from '../server/operations.js'
 
 const operator = { id: 'clerk', handle: 'Taylor' }
@@ -180,4 +180,25 @@ test('a staff cancellation reopens the time and missed visits close at the half 
     visitHistory(db, shopper.id, end).map((entry) => entry.stage),
     ['Missed', 'Cancelled by staff'],
   )
+})
+
+test('ending a guest session releases holds but leaves dispatched units with the courier', async (t) => {
+  const db = fixture(t)
+  const guest = await signIn(db, 'guest', {}, '')
+  const { id } = current(db, guest)
+  const before = products(db)[0].stock
+  const pickup = place(db, id, order)
+  const delivery = place(db, id, { ...order, method: 'Delivery', request: 'guest-delivery-hold' })
+  advanceOrder(db, operator, { id: pickup.id, expected: 'Reserved', next: 'Ready' })
+  advanceOrder(db, operator, { id: delivery.id, expected: 'Reserved', next: 'Shipped' })
+  db.prepare('DELETE FROM sessions WHERE owner=?').run(id)
+  closeEndedGuests(db)
+  closeEndedGuests(db)
+  assert.deepEqual(
+    history(db, id).map((o) => o.status),
+    ['Shipped', 'Cancelled'],
+  )
+  assert.equal(products(db)[0].stock, before - 1)
+  advanceOrder(db, operator, { id: delivery.id, expected: 'Shipped', next: 'Delivered' })
+  assert.equal(products(db)[0].stock, before - 1)
 })

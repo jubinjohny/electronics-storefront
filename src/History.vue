@@ -27,7 +27,10 @@ function cancel(action, data) {
       <RefreshCw /> Refresh orders
     </button>
     <template v-if="store.user && !store.user.handle">
-      <p>Guest reservations and visits are cancelled when this session ends.</p>
+      <p>
+        Ending this guest session cancels unshipped holds and upcoming visits. Shipped orders
+        continue, but you lose access to their receipts.
+      </p>
       <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
     </template>
     <article v-for="visit in store.mine" :key="visit.starts" class="block stack">

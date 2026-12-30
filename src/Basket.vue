@@ -85,7 +85,10 @@ import {
         Limit of {{ limits.perModel }} per model and {{ limits.total }} devices across active
         reservations.
       </p>
-      <p>Items are held for {{ store.holdHours }} hours. No charges, taxes or real deliveries.</p>
+      <p>
+        Uncollected and unshipped holds expire in {{ store.holdHours }} hours. No charges, taxes or
+        real deliveries.
+      </p>
       <button
         class="action"
         :disabled="
