@@ -9,13 +9,15 @@ test('one showroom slot per customer and product, safe rebooking, reviews by acc
   const [first, second] = schedule(db, 'one').slots
   book(db, 'one', { product: 1, starts: first })
   book(db, 'two', { product: 1, starts: second })
+  const firstRevision = schedule(db, 'one').mine[0].revision
+  const secondRevision = schedule(db, 'two').mine[0].revision
   assert.throws(
-    () => book(db, 'one', { product: 1, starts: second, expected: first }),
+    () => book(db, 'one', { product: 1, starts: second, expected: first, revision: firstRevision }),
     /unavailable/,
   )
   assert.equal(schedule(db, 'one').mine[0].starts, first)
-  book(db, 'two', { product: 1, starts: null, expected: second })
-  book(db, 'one', { product: 1, starts: second, expected: first })
+  book(db, 'two', { product: 1, starts: null, expected: second, revision: secondRevision })
+  book(db, 'one', { product: 1, starts: second, expected: first, revision: firstRevision })
   assert.ok(schedule(db, 'two').slots.includes(first))
   assert.deepEqual(schedule(db, 'two').mine, [])
   const data = { product: 1, rating: 4, comment: 'Love this one.' }
@@ -33,11 +35,28 @@ test('a stale demo change cannot replace or remove a newer time, and retries are
   setupCommunity(db)
   db.exec("INSERT INTO users(id) VALUES('one')")
   const [first, second, third] = schedule(db, 'one').slots
-  const submit = (starts, expected) => book(db, 'one', { product: 1, starts, expected })
+  const revisions = new Map()
+  const submit = (starts, expected) => {
+    book(db, 'one', { product: 1, starts, expected, revision: revisions.get(expected) })
+    if (starts) revisions.set(starts, schedule(db, 'one').mine[0].revision)
+  }
   submit(first)
   submit(first)
   submit(second, first)
   submit(second, first)
+  const stale = revisions.get(second)
+  submit(first, second)
+  submit(second, first)
+  assert.throws(
+    () =>
+      book(db, 'one', {
+        product: 1,
+        expected: second,
+        starts: null,
+        revision: stale,
+      }),
+    /demo changed/,
+  )
   assert.throws(() => submit(null, first), /demo changed/)
   assert.throws(() => submit(third, first), /demo changed/)
   assert.throws(() => submit(third), /demo changed/)
@@ -49,5 +68,11 @@ test('a stale demo change cannot replace or remove a newer time, and retries are
   submit(null, second)
   assert.throws(() => submit(third, second), /demo changed/)
   assert.deepEqual(schedule(db, 'one').mine, [])
+  submit(first)
+  db.prepare('UPDATE appointments SET starts=? WHERE revision=?').run(
+    new Date(Date.now() - 60_000).toISOString(),
+    revisions.get(first),
+  )
+  assert.throws(() => submit(null, first), /demo changed/)
   db.close()
 })

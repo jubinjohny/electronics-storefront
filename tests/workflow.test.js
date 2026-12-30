@@ -172,6 +172,7 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
     body: JSON.stringify({
       product: earlier.mine[0].product,
       expected: earlier.mine[0].starts,
+      revision: earlier.mine[0].revision,
       starts: earlier.slots[0],
     }),
   })

@@ -39,7 +39,9 @@ export function review(db, user, { product, rating, comment }) {
 
 export function schedule(db, owner) {
   const mine = db
-    .prepare('SELECT product,starts FROM appointments WHERE owner=? AND starts>? ORDER BY starts')
+    .prepare(
+      'SELECT product,starts,revision FROM appointments WHERE owner=? AND starts>? ORDER BY starts',
+    )
     .all(owner, new Date().toISOString())
   const reserved = new Set(
     db
@@ -60,17 +62,32 @@ export function schedule(db, owner) {
   }
   return { mine, slots }
 }
-export function book(db, owner, { product, starts, expected = null }) {
+export function book(db, owner, { product, starts, expected = null, revision = null }) {
   check(
     catalog.products.some((p) => p.id === product),
     'Choose a product.',
   )
   atomic(db, () => {
     const { mine, slots } = schedule(db, owner)
-    const previous = mine.find((visit) => visit.product === product)?.starts ?? null
-    // Replaying a successful request is safe. An older tab must not replace a newer appointment.
-    if (previous === starts) return
-    check(previous === expected, 'Your demo changed. Review its current time and try again.', 409)
+    const existing = mine.find((visit) => visit.product === product)
+    const previous = existing?.starts ?? null
+    const changed = 'Your demo changed. Review its current time and try again.'
+    // A cancellation can be retried after removal. A demo already under way is no longer cancellable.
+    if (previous === starts) {
+      if (starts === null && expected !== null) {
+        check(typeof revision === 'string', changed, 409)
+        const started = db
+          .prepare(
+            `SELECT 1 FROM appointments WHERE owner=? AND revision=?
+           UNION ALL SELECT 1 FROM visit_log WHERE owner=? AND revision=?`,
+          )
+          .get(owner, revision, owner, revision)
+        check(!started, changed, 409)
+      }
+      return
+    }
+    // Moving away and back to the same time creates a different reservation.
+    check(previous === expected && (existing?.revision ?? null) === revision, changed, 409)
     if (starts === null) {
       db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner, product)
       return

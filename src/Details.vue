@@ -27,7 +27,7 @@ const comment = ref(own?.comment || ''),
   score = ref(own?.rating || 5)
 const existing = computed(() => store.mine.find((v) => v.product === p.value.id))
 watch(
-  () => existing.value?.starts,
+  () => existing.value?.revision,
   () => {
     slot.value = ''
   },
@@ -43,6 +43,7 @@ function reserve() {
     product: p.value.id,
     starts: slot.value,
     expected: existing.value?.starts ?? null,
+    revision: existing.value?.revision ?? null,
   }
   run(async () => {
     if (!store.user) await identify('guest')

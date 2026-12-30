@@ -33,7 +33,7 @@ function cancel(action, data) {
       </p>
       <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
     </template>
-    <article v-for="visit in store.mine" :key="visit.starts" class="block stack">
+    <article v-for="visit in store.mine" :key="visit.revision" class="block stack">
       <h3>{{ store.products.find((p) => p.id === visit.product)?.name }} · {{ visitName }}</h3>
       <b>{{ time(visit.starts) }}</b>
       <div class="row">
@@ -42,12 +42,17 @@ function cancel(action, data) {
           class="text"
           :disabled="busy"
           @click="
-            confirm === visit.starts
-              ? cancel('visit', { product: visit.product, starts: null, expected: visit.starts })
-              : (confirm = visit.starts)
+            confirm === visit.revision
+              ? cancel('visit', {
+                  product: visit.product,
+                  starts: null,
+                  expected: visit.starts,
+                  revision: visit.revision,
+                })
+              : (confirm = visit.revision)
           "
         >
-          {{ confirm === visit.starts ? 'Confirm cancellation' : 'Cancel visit' }}
+          {{ confirm === visit.revision ? 'Confirm cancellation' : 'Cancel visit' }}
         </button>
       </div>
     </article>
