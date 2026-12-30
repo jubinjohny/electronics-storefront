@@ -2,6 +2,18 @@
 
 Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
 
+## Host the demonstration behind HTTPS
+
+The default is local only. To serve a built demo from a dedicated HTTPS origin, place a trusted TLS reverse proxy on the same machine. Route the entire site including `/api/` to the loopback listener and preserve the browser's `Host` and `Origin` headers. Redirect plain HTTP at the proxy. Disable response caching for `/api/` and apply registration, sign-in and write rate limits there. Keep the database in a private persistent directory outside the web root. Start a single instance with a dedicated database and port.
+
+```sh
+npm ci
+npm run build
+STORE_ORIGIN=https://devices.example STORE_DB="$HOME/.local/share/electronics-storefront/store.sqlite" npm run serve
+```
+
+Replace the example with the exact HTTPS origin including any nonstandard port, without a path or trailing slash. Supply the same `STORE_DB` to staff and recovery commands. Serving this mode directly over HTTP will prevent sign-in. The server requires matching hosts and same-origin writes, uses secure host-only session cookies and rejects development middleware. Keep this fictional demo separate from real customer records and transactions.
+
 ## Start
 
 Install Node.js 24 or later and npm. From the project root run

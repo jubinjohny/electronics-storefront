@@ -8,7 +8,6 @@ import { setupOrders, expire, closeEndedGuests, history, place, cancel } from '.
 import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
-const cookie = 'shop_' + catalog.mode
 const kinds = {
   '.txt': 'text/plain',
   '.html': 'text/html',
@@ -33,7 +32,16 @@ const readBody = async (req) => {
   return parsed
 }
 
-export function app(file, dev) {
+export function app(file, dev, origin) {
+  // A reverse proxy must preserve Host. Forwarding headers never select the site's origin.
+  const site = origin === undefined ? null : URL.parse(origin)
+  if (
+    origin !== undefined &&
+    (!site || site.protocol !== 'https:' || site.origin !== origin || dev)
+  ) {
+    throw new Error('Set STORE_ORIGIN to a single HTTPS origin without a path or trailing slash.')
+  }
+  const cookie = (site ? '__Host-' : '') + 'shop_' + catalog.mode
   const db = database(file)
   setupOrders(db)
   setupCommunity(db)
@@ -46,10 +54,14 @@ export function app(file, dev) {
       res.end(JSON.stringify(value))
     }
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Referrer-Policy', 'same-origin')
     try {
       const host = req.headers.host
-      check(/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host), 'Local requests only.', 403)
+      check(
+        site ? host === site.host : /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host),
+        'Unrecognized store host.',
+        403,
+      )
       const path = new URL(req.url, 'http://' + host).pathname
       if (!path.startsWith('/api/')) {
         if (dev) return dev.middlewares(req, res)
@@ -93,7 +105,9 @@ export function app(file, dev) {
       if (req.method === 'GET' && path === '/api/store') return send(200, snapshot())
       check(req.method === 'POST', 'Not found.', 404)
       check(
-        !req.headers.origin || req.headers.origin === 'http://' + host,
+        site
+          ? req.headers.origin === site.origin
+          : !req.headers.origin || req.headers.origin === 'http://' + host,
         'Invalid request origin.',
         403,
       )
@@ -125,7 +139,8 @@ export function app(file, dev) {
             '=' +
             token +
             '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' +
-            (token ? 604800 : 0),
+            (token ? 604800 : 0) +
+            (site ? '; Secure' : ''),
         )
         return send(200, snapshot())
       }
