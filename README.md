@@ -23,16 +23,37 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 1. Search by specification, choose **Phones** or **Laptops**, and narrow the results by storage, maximum price and availability. Expand **Filters** on a small screen. **Clear filters** keeps the category and search. Use **Save** and open **Saved** to find a device again. The header logo resets the whole catalog.
 2. Select **Compare** on two products. Open the comparison, check the specifications, then choose a product to inspect its gallery. On a phone, scroll sideways within the table to see more models. Press Escape, use the close button or click the backdrop to dismiss the comparison or side drawer.
 3. Choose a visit time and check **Orders**. Reschedule or cancel there. If another tab changes the appointment first, review the updated time before trying again. The store shares a single appointment calendar across customers. Slots use the server’s local time, Monday to Saturday over the next seven days.
-4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Both pickup and delivery holds expire after 72 hours. Orders shows the deadline in local time. The server releases expired inventory before showing stock or processing checkout, including after a restart. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
-5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Ending a guest session, letting it expire or signing in to an existing account cancels active guest reservations and releases demo times. Signing in transfers the basket and selections. Members can sign out without losing reservations. Use test credentials only.
+4. Change a cart quantity, choose pickup or delivery and confirm. The subtotal is in Canadian dollars. Uncollected pickups and orders awaiting dispatch expire after 72 hours. Orders shows the deadline in local time. The server releases expired inventory before showing stock or processing checkout, including after a restart. Try cancelling the reservation and check the stock count. If a response was interrupted, use **Recover receipt** to retrieve the original reservation.
+5. Guests can create a local account before their session ends to keep their receipts, visits and cart. Ending a guest session, letting it expire or signing in to an existing account cancels unshipped guest holds and releases upcoming demo times. Already dispatched shipments continue but the guest loses access to their receipts. Signing in transfers the basket and selections. Members can sign out without losing reservations. Use test credentials only.
+
+## Pickup, delivery and store demos
+
+Use two separate browser profiles pointed at this store. The customer and staff member need separate sessions. For an isolated practice run, set `STORE_DB` to a new absolute SQLite path before starting the server. Use the same path for every staff command. The default is `.data/store.sqlite` in this project.
+
+1. In the staff browser, use **Account** to create a local account such as `counter`. The browser cannot grant itself staff access.
+2. From a second terminal at the project root, grant that username access. Restarting the server is unnecessary.
+
+   ```sh
+   node server/staff.js grant counter
+   ```
+
+3. Reload the store, sign back in and open **Account → Store operations**. Use the refresh button to see changes from the other browser. Staff cannot process their own orders or demos.
+4. In the customer browser, place a pickup order. In **Orders**, the staff member selects **Ready for pickup**. The customer opens **Orders → Refresh orders** and shares the six-digit collection code. Enter it in the staff queue and choose **Confirm pickup**. Preparing a reservation keeps its original deadline. Cancellation and expiry return the held stock once. Completed pickups consume the reserved units.
+5. For a delivery, staff select **Ship order** and confirm dispatch. The customer sees a simulated tracking reference. Choose **Mark delivered** and confirm delivery to finish. A dispatched shipment cannot be cancelled or restored to inventory. No address, carrier or payment service is used.
+
+In **Demos**, start a store demo during its scheduled 30-minute window. Select **Finish demo** and confirm when the session ends. Only one appointment can be in progress at a time. An appointment without a check-in becomes **Missed** when the window ends. Staff can also cancel a future appointment, releasing its time. The customer can refresh **Orders** to see the result. Demo stock is separate from devices for sale.
+
+In **Inventory**, select **Adjust** and enter the new available quantity from 0 to 999. Exclude active holds. Choose **Received** for additions, **Removed** for reductions or **Recount** for a correction. The change history records the staff member, reason, previous quantity and new count. A stale count must be reviewed before saving.
+
+To remove staff access, run `node server/staff.js revoke counter`. Granting or revoking access ends that account’s current sessions. Keep access to the local database and terminal private. The code exchange is a simulated handoff and provides no independent identity verification.
 
 ## Data and scope
 
 `catalog.json` defines sample products, prices in cents, illustrations by product ID and starting quantities. On first use, the server initializes SQLite at `.data/store.sqlite`. Subsequent launches keep inventory, orders, reviews, visits and accounts. Passwords use a separate salt per account. Session cookies expire after seven days. Local browser storage keeps the cart, comparison and saved list per account on this device.
 
-Each local account or guest session can reserve at most two of each model and eight devices in total across all active pickup and delivery holds. Cancelling a reservation or reaching its deadline frees that allowance. Another account or guest session has its own allowance. If a previously saved cart exceeds a limit, reduce its quantities before checking out.
+Each local account or guest session can reserve at most two of each model and eight devices in total across all active pickup and delivery holds, including shipped devices until delivery is confirmed. Cancelling a reservation or reaching its deadline frees that allowance. Another account or guest session has its own allowance. If a previously saved cart exceeds a limit, reduce its quantities before checking out.
 
-The checkout transaction validates the limits and inventory and calculates totals on the server. A retry key prevents duplicate orders. If you sign in to an account with an interrupted checkout, recover its receipt first. The new cart waits separately and reappears after recovery. The integration tests cover rollback, repeated cancellation, sign-in isolation, interrupted responses at the per-model limit and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
+The checkout transaction validates the limits and inventory and calculates totals on the server. A retry key prevents duplicate orders. If you sign in to an account with an interrupted checkout, recover its receipt first. The new cart waits separately and reappears after recovery. The integration tests cover staff authorization, simulated shipments, collection codes, appointment completion, stock checks, rollback, repeated cancellation, sign-in isolation, interrupted responses at the per-model limit and reopening the database. The compiled client test uses a simulated DOM, so test actual device layouts separately.
 
 The [older services](legacy/README.md) remain for reference. This app does not import their records automatically. Review historical data before any migration. Keep this local demo separate from real customer data and production systems.
 
