@@ -30,11 +30,13 @@ export const busy = ref(false),
   problem = ref(''),
   notice = ref(''),
   panel = ref(''),
+  checkoutSignIn = ref(false),
   selected = ref(1)
 export const current = computed(() => store.products.find((p) => p.id === selected.value))
 export function open(name, id) {
   if (id) selected.value = id
   problem.value = ''
+  checkoutSignIn.value = name === 'Account' && panel.value === 'Cart'
   panel.value = name
 }
 let timeout

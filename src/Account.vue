@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { store, bag, open, identify, busy, notify, run } from './shop.js'
+import { store, bag, open, identify, busy, notify, run, panel, checkoutSignIn } from './shop.js'
 const create = ref(!!store.user && !store.user.handle),
   handle = ref(''),
   password = ref(''),
@@ -17,7 +17,7 @@ function submit() {
       handle: handle.value,
       password: password.value,
     })
-    open(bag.request ? 'Cart' : '')
+    if (panel.value === 'Account') open(bag.request || checkoutSignIn.value ? 'Cart' : '')
     notify('Signed in as ' + store.user.handle)
   })
 }
