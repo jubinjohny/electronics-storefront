@@ -525,15 +525,18 @@ h1 {
 .photo:hover img {
   transform: scale(1.05);
 }
-.content h3 {
+.empty h2 {
+  font-size: 1.17em;
+}
+.content h2 {
   font-size: clamp(1.25rem, 2vw, 1.6rem);
   margin: 5px 0 8px;
 }
-.content h3 button {
+.content h2 button {
   letter-spacing: inherit;
   text-align: left;
 }
-.content h3 button:hover {
+.content h2 button:hover {
   text-decoration: underline;
 }
 .content small {

@@ -267,9 +267,9 @@ function backdrop(event) {
                 <small>{{ p.kind }} / {{ p.specs[3] }}</small>
                 <small v-if="rating(p.id)" class="row"><Star />{{ rating(p.id) }}</small>
               </div>
-              <h3>
+              <h2>
                 <button @click="open('Details', p.id)">{{ p.name }}</button>
-              </h3>
+              </h2>
               <p class="spec-line">
                 {{ p.specs[0] }} display · {{ p.specs[1] }} storage · {{ p.specs[2] }} RAM
               </p>
@@ -307,7 +307,7 @@ function backdrop(event) {
           </article>
         </div>
         <div class="empty" v-if="!visible.length">
-          <h3>{{ savedOnly ? 'No saved matches' : 'No matches found' }}</h3>
+          <h2>{{ savedOnly ? 'No saved matches' : 'No matches found' }}</h2>
           <p>
             {{
               savedOnly

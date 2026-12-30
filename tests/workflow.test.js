@@ -107,11 +107,13 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await import(new URL('../dist' + one('script').getAttribute('src'), import.meta.url))
   await until(() => one('.price button:not(:disabled)'), 'Load inventory')
   assert.equal(all('.card').length, 5)
+  assert.equal(all('#collection h1').length, 1)
+  assert.equal(all('#collection .card h2').length, 5)
   await click(button('Laptops'))
   assert.equal(all('.card').length, 2)
   await fill('.options select', '512 GB')
   assert.equal(all('.card').length, 1)
-  assert.equal(one('.card h3').textContent, 'Travel Laptop')
+  assert.equal(one('.card h2').textContent, 'Travel Laptop')
   await fill('.options label:nth-child(2) select', '750')
   assert.ok(one('.empty'))
   await click(button('Clear filters'))
@@ -124,7 +126,7 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   assert.equal(all('.card').length, 5)
   await fill('[aria-label="Sort by"]', 'Low price')
   assert.equal(
-    one('.card h3').textContent,
+    one('.card h2').textContent,
     catalog.products.toSorted((a, b) => a.price - b.price)[0].name,
   )
   await click('.heart')
