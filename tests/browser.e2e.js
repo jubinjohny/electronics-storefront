@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { chromium, firefox, webkit } from 'playwright'
+import { app } from '../server/http.js'
+import { database } from '../server/db.js'
+import { setStaff } from '../server/operations.js'
+
+const engine = process.env.STORE_BROWSER || 'webkit'
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const phone = { width: 375, height: 812 }
+const desktop = { width: 1366, height: 820 }
+
+async function fits(page) {
+  const nodes = page.locator('html, dialog[open]')
+  for (const element of await nodes.all()) {
+    const { scroll, width } = await element.evaluate((el) => ({
+      scroll: el.scrollWidth,
+      width: el.clientWidth,
+    }))
+    assert.ok(
+      scroll <= width + 1,
+      'Page or dialog overflows its viewport by ' + (scroll - width) + 'px',
+    )
+  }
+}
+
+async function signIn(page, username, register) {
+  await button(page, 'Account').click()
+  if (register) await button(page, 'Create an account').click()
+  await page.locator('[autocomplete=username]').fill(username)
+  await page.locator('input[type=password]').fill('isolated-test-account')
+  await fits(page)
+  await button(page, register ? 'Create account' : 'Sign in').click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+}
+
+for (const [role, customerView, clerkView] of [
+  ['phone', phone, desktop],
+  ['desktop', desktop, phone],
+]) {
+  test(
+    engine + ' · ' + role + ' customer and independent clerk complete a reservation',
+    { timeout: 90000 },
+    async (t) => {
+      const folder = mkdtempSync(join(tmpdir(), 'shop-browser-'))
+      const file = join(folder, 'test.sqlite')
+      const server = app(file).listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const base = 'http://127.0.0.1:' + server.address().port
+      t.after(async () => {
+        await new Promise((resolve) => server.close(resolve))
+        rmSync(folder, { recursive: true, force: true })
+      })
+      const browser =
+        engine === 'chrome'
+          ? await chromium.launch({ channel: 'chrome' })
+          : await { chromium, firefox, webkit }[engine].launch()
+      t.after(() => browser.close())
+      const errors = []
+      async function visit(viewport) {
+        const page = await browser.newPage({
+          viewport,
+          timezoneId: 'America/Vancouver',
+          hasTouch: viewport === phone,
+          isMobile: engine !== 'firefox' && viewport === phone,
+        })
+        page.setDefaultTimeout(6000)
+        page.on('pageerror', (error) => errors.push(error.message))
+        page.on('response', (res) => {
+          if (res.status() >= 400) errors.push(res.status() + ' ' + res.url())
+        })
+        const loaded = page.waitForResponse(base + '/api/store')
+        await page.goto(base)
+        await loaded
+        await fits(page)
+        return page
+      }
+
+      const customer = await visit(customerView)
+      const search = customer.getByRole('searchbox')
+      await search.fill('absent product')
+      await customer.locator('.empty').waitFor()
+      await customer.locator('.logo').click()
+      assert.equal(await search.inputValue(), '')
+      await customer.locator('.photo').first().click()
+      await customer.locator('dialog[open]').waitFor()
+      await fits(customer)
+      if (customerView === phone) await customer.touchscreen.tap(2, 2)
+      else await customer.mouse.click(2, 2)
+      await customer.locator('dialog').waitFor({ state: 'hidden' })
+
+      await signIn(customer, 'shopper', true)
+      await customer.locator('.photo').first().click()
+      await customer.locator('dialog form select').first().selectOption({ index: 1 })
+      await button(customer, 'Confirm visit').click()
+      await button(customer, 'Reschedule').click()
+      await customer.locator('dialog form select').first().selectOption({ index: 1 })
+      await button(customer, 'Change time').click()
+      await button(customer, 'Cancel visit').click()
+      await button(customer, 'Confirm cancellation').click()
+      await button(customer, 'Browse the collection').click()
+
+      await customer.locator('.price button').first().click()
+      await customer.locator('[aria-label^=Increase]').click()
+      assert.equal(await customer.locator('[aria-label^=Increase]').isDisabled(), true)
+      await fits(customer)
+      await button(customer, 'Confirm reservation').click()
+      await button(customer, 'Cancel reservation').waitFor()
+      await fits(customer)
+      await customer.keyboard.press('Escape')
+      await customer.locator('dialog').waitFor({ state: 'hidden' })
+      await customer.reload()
+      await button(customer, 'Orders').click()
+      await customer.getByText('Reserved · Pickup', { exact: true }).waitFor()
+
+      const clerk = await visit(clerkView)
+      await signIn(clerk, 'operator', true)
+      const db = database(file)
+      try {
+        setStaff(db, 'grant', 'operator')
+      } finally {
+        db.close()
+      }
+      await clerk.reload()
+      await signIn(clerk, 'operator', false)
+      await button(clerk, 'Account').click()
+      await button(clerk, 'Store operations').click()
+      await button(clerk, 'Ready for pickup').click()
+      await clerk.getByLabel('Customer’s collection code').waitFor()
+      await fits(clerk)
+      await button(customer, 'Refresh orders').click()
+      const code = await customer.locator('.handoff strong').innerText()
+      assert.match(code, /^\d{6}$/)
+      await clerk.getByLabel('Customer’s collection code').fill(code)
+      await button(clerk, 'Confirm pickup').click()
+      await clerk.locator('.ticket').waitFor({ state: 'hidden' })
+      await button(customer, 'Refresh orders').click()
+      await customer.getByText('Picked up · Pickup', { exact: true }).waitFor()
+      assert.equal(await customer.locator('.handoff').count(), 0)
+      await customer.setViewportSize({ width: 812, height: 375 })
+      await fits(customer)
+      assert.deepEqual(errors, [])
+      await clerk.close()
+      await customer.close()
+    },
+  )
+}
