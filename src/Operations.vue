@@ -1,0 +1,255 @@
+<script setup>
+import { ref, computed } from 'vue'
+import { RefreshCw, PackageCheck, Boxes } from '@lucide/vue'
+import { store, request, run, busy, notify, time } from './shop.js'
+
+const section = ref('orders')
+const confirm = ref('')
+const codes = ref({})
+const edit = ref(null)
+const productName = (id) => store.products.find((item) => item.id === id)?.name
+const labels = {
+  Ready: 'Ready for pickup',
+  'Picked up': 'Confirm pickup',
+  Shipped: 'Ship order',
+  Delivered: 'Mark delivered',
+}
+const confirmations = { Shipped: 'Confirm dispatch', Delivered: 'Confirm delivery' }
+const method = ref('All')
+const queue = computed(() =>
+  store.desk.orders.filter((item) => method.value === 'All' || item.method === method.value),
+)
+function changeSection(name) {
+  section.value = name
+  confirm.value = ''
+  edit.value = null
+}
+function refresh() {
+  run(async () => {
+    await request('store')
+    if (store.desk) notify('Queue refreshed')
+  })
+}
+function advance(order, next) {
+  const key = order.id + next
+  if (['Cancelled', 'Shipped', 'Delivered'].includes(next) && confirm.value !== key) {
+    confirm.value = key
+    return
+  }
+  run(async () => {
+    await request('dispatch', {
+      id: order.id,
+      expected: order.status,
+      next,
+      code: codes.value[order.id],
+    })
+    delete codes.value[order.id]
+    confirm.value = ''
+    notify('#' + order.id.slice(0, 8) + ' · ' + next)
+  })
+}
+function startEdit(item) {
+  edit.value = { product: item.id, available: item.stock, expected: item.stock, reason: 'Recount' }
+}
+function saveCount() {
+  run(async () => {
+    await request('stock', edit.value)
+    edit.value = null
+    notify('Available stock updated')
+  })
+}
+</script>
+<template>
+  <section class="stack desk">
+    <div class="row spread">
+      <div class="row sections" aria-label="Staff tools" role="group">
+        <button :aria-pressed="section === 'orders'" @click="changeSection('orders')">
+          <PackageCheck /> Orders {{ store.desk.orders.length }}
+        </button>
+        <button :aria-pressed="section === 'stock'" @click="changeSection('stock')">
+          <Boxes /> Inventory
+        </button>
+      </div>
+      <button class="icon" aria-label="Refresh staff queue" :disabled="busy" @click="refresh">
+        <RefreshCw />
+      </button>
+    </div>
+    <template v-if="section === 'orders'">
+      <div class="row spread">
+        <label
+          >Handoff<select v-model="method" @change="confirm = ''">
+            <option>All</option>
+            <option>Pickup</option>
+            <option>Delivery</option>
+          </select></label
+        >
+        <small>Oldest reservations first</small>
+      </div>
+      <p v-if="!queue.length" class="blank">No open orders in this queue.</p>
+      <article v-for="order in queue" :key="order.id" class="ticket stack">
+        <div class="row spread">
+          <b>#{{ order.id.slice(0, 8) }} · {{ order.handle || 'Guest' }}</b>
+          <span class="badge">{{ order.method }} · {{ order.status }}</span>
+        </div>
+        <div>
+          <p v-for="line in order.lines" :key="line.id">{{ line.qty }} × {{ line.name }}</p>
+          <small v-if="order.status !== 'Shipped'">Held until {{ time(order.expires) }}</small>
+          <small v-else>Simulated parcel in transit</small>
+        </div>
+        <p v-if="order.mine">Another staff member must handle your reservation.</p>
+        <template v-else>
+          <label v-if="order.status === 'Ready'">
+            Customer’s collection code
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              autocomplete="off"
+              v-model="codes[order.id]"
+            />
+          </label>
+          <div class="row">
+            <button
+              v-if="order.next"
+              class="action"
+              :disabled="busy || (order.status === 'Ready' && !/^\d{6}$/.test(codes[order.id]))"
+              @click="advance(order, order.next)"
+            >
+              {{
+                confirm === order.id + order.next ? confirmations[order.next] : labels[order.next]
+              }}
+            </button>
+            <button
+              v-if="order.status !== 'Shipped'"
+              class="text"
+              :disabled="busy"
+              @click="advance(order, 'Cancelled')"
+            >
+              {{ confirm === order.id + 'Cancelled' ? 'Confirm cancellation' : 'Cancel hold' }}
+            </button>
+            <button v-if="confirm.startsWith(order.id)" class="text" @click="confirm = ''">
+              Back
+            </button>
+          </div>
+        </template>
+      </article>
+      <template v-if="store.desk.activity.length">
+        <h3>Recent updates</h3>
+        <div class="activity" v-for="log in store.desk.activity" :key="log.id + log.state">
+          <b>#{{ log.id.slice(0, 8) }} · {{ log.state }}</b>
+          <small>{{ log.handle }} · {{ time(log.changed) }}</small>
+        </div>
+      </template>
+    </template>
+    <template v-else>
+      <p class="brief">
+        Count only units available to reserve. Exclude stock already set aside for customers.
+      </p>
+      <article v-for="item in store.products" :key="item.id" class="ticket stack">
+        <div class="row spread">
+          <div>
+            <b>{{ item.name }}</b>
+            <p>{{ item.stock }} available</p>
+          </div>
+          <button
+            class="soft"
+            :aria-label="'Adjust ' + item.name"
+            :disabled="busy"
+            @click="startEdit(item)"
+          >
+            Adjust
+          </button>
+        </div>
+        <form v-if="edit?.product === item.id" class="stack" @submit.prevent="saveCount">
+          <p v-if="edit.expected !== item.stock" class="error">
+            Stock changed. Choose Adjust again to start from the current count.
+          </p>
+          <label
+            >New available count
+            <input
+              v-model.number="edit.available"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="999"
+              step="1"
+              required
+            />
+          </label>
+          <label
+            >Reason<select v-model="edit.reason">
+              <option>Recount</option>
+              <option>Received</option>
+              <option>Removed</option>
+            </select></label
+          >
+          <div class="row">
+            <button
+              class="action"
+              :disabled="busy || edit.expected !== item.stock || edit.available === item.stock"
+            >
+              Save count
+            </button>
+            <button class="text" type="button" @click="edit = null">Discard</button>
+          </div>
+        </form>
+      </article>
+      <template v-if="store.desk.audit.length">
+        <h3>Stock history</h3>
+        <div class="activity" v-for="entry in store.desk.audit" :key="entry.seq">
+          <b>{{ productName(entry.product) }} · {{ entry.previous }} → {{ entry.available }}</b>
+          <small>{{ entry.reason }} · {{ entry.handle }} · {{ time(entry.logged) }}</small>
+        </div>
+      </template>
+    </template>
+  </section>
+</template>
+<style scoped>
+.desk {
+  overflow-wrap: anywhere;
+}
+.sections button {
+  display: inline-flex;
+  gap: 0.4rem;
+  min-height: 44px;
+  align-items: center;
+  color: var(--muted);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.sections button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.ticket {
+  gap: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.brief,
+.blank {
+  background: var(--canvas);
+  color: var(--muted);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.activity {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.badge {
+  background: var(--tint);
+  color: var(--brand);
+  font-weight: 650;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+}
+:global(dialog.operations) {
+  width: min(100vw, 620px);
+}
+</style>

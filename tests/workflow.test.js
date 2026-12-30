@@ -5,13 +5,28 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import { build } from 'vite'
 import { app } from '../server/http.js'
+import { database, signIn } from '../server/db.js'
+import { setStaff } from '../server/operations.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import catalog from '../catalog.json' with { type: 'json' }
 
 test('compiled client, real HTTP and SQLite complete the shopper journey', async (t) => {
   await build({ logLevel: 'error' })
-  const server = app(':memory:').listen(0, '127.0.0.1')
+  const dir = mkdtempSync(join(tmpdir(), 'store-flow-'))
+  const file = join(dir, 'test.sqlite')
+  const employee = { handle: 'floor-staff', password: 'temporary-staff-password' }
+  const db = database(file)
+  await signIn(db, 'register', employee, '')
+  setStaff(db, 'grant', employee.handle)
+  db.close()
+  const server = app(file).listen(0, '127.0.0.1')
   await once(server, 'listening')
-  t.after(() => server.close())
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve))
+    rmSync(dir, { recursive: true, force: true })
+  })
   const base = 'http://127.0.0.1:' + server.address().port
   const fetchHTTP = globalThis.fetch
   const html = await (await fetchHTTP(base)).text()
@@ -322,4 +337,66 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   assert.equal(one('dialog select').value, 'Pickup')
   assert.equal(all('.line').length, 1)
   assert.equal(one('.line .text').textContent, catalog.products[1].name)
+  await click(button('Confirm reservation'))
+  await until(() => button('Cancel reservation'), 'Customer pickup order')
+  await click('[aria-label="Close"]')
+  await click('[aria-label="Account"]')
+  assert.equal(button('Store operations'), undefined)
+  await click('[aria-label="Close"]')
+  const memberCookie = cookie
+  cookie = ''
+  window.dispatchEvent(new Event('focus'))
+  await until(() => one('[role=alert]'), 'Change to separate staff browser')
+  await click('[aria-label="Account"]')
+  await fill('[autocomplete=username]', employee.handle)
+  await fill('input[type=password]', employee.password)
+  await click(button('Sign in'))
+  await until(() => !one('dialog').open, 'Staff sign-in')
+  await click('[aria-label="Account"]')
+  await click(button('Store operations'))
+  await fill('.desk select', 'Pickup')
+  await click(button('Ready for pickup'))
+  await until(() => one('.desk [inputmode=numeric]'), 'Prepared for customer')
+  assert.ok(button('Confirm pickup').disabled)
+  await fill('.desk [inputmode=numeric]', '000000')
+  await click(button('Confirm pickup'))
+  await until(
+    () => one('[role=alert]')?.textContent.includes('collection code'),
+    'Wrong code refused',
+  )
+  const memberState = async () =>
+    (await fetchHTTP(base + '/api/store', { headers: { cookie: memberCookie } })).json()
+  const ready = await memberState()
+  assert.equal(ready.desk, null)
+  assert.equal(ready.orders[0].status, 'Ready')
+  await fill('.desk [inputmode=numeric]', ready.orders[0].code)
+  await click(button('Confirm pickup'))
+  await until(() => one('.desk .blank'), 'Customer handoff')
+  const after = await memberState()
+  assert.equal(after.orders[0].status, 'Picked up')
+  assert.equal(after.orders[0].code, undefined)
+  assert.deepEqual(after.products, ready.products)
+  await fill('.desk select', 'Delivery')
+  await click(button('Ship order'))
+  await click(button('Confirm dispatch'))
+  await until(() => button('Mark delivered'), 'Dispatched order')
+  await click(button('Mark delivered'))
+  await click(button('Confirm delivery'))
+  await until(() => one('.desk .activity')?.textContent.includes('Delivered'), 'Delivery complete')
+  const delivered = (await memberState()).orders.find((o) => o.status === 'Delivered')
+  assert.ok(delivered.tracking.startsWith('SIM-'))
+  await click(button('Inventory'))
+  await click('[aria-label^=Adjust]')
+  const changed = after.products[0].stock + 1
+  await fill('.desk input[type=number]', String(changed))
+  await fill('.desk form select', 'Received')
+  await click(button('Save count'))
+  await until(() => one('.desk .activity')?.textContent.includes('Received'), 'Inventory recorded')
+  assert.equal((await memberState()).products[0].stock, changed)
+  await click('[aria-label="Close"]')
+  cookie = memberCookie
+  window.dispatchEvent(new Event('focus'))
+  await until(() => one('[role=alert]'), 'Return to shopper account')
+  await click('[aria-label="Orders"]')
+  assert.ok(one('dialog').textContent.includes('Picked up'))
 })

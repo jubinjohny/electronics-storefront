@@ -51,7 +51,13 @@ export function desk(db, user) {
       next: nextState(order),
       expires: new Date(Date.parse(order.created) + 72 * 3600000).toISOString(),
     }))
-  return { audit, orders }
+  const activity = db
+    .prepare(
+      `SELECT order_id AS id,state,handle,changed FROM order_events
+    JOIN users ON users.id=operator ORDER BY order_events.rowid DESC LIMIT 10`,
+    )
+    .all()
+  return { audit, orders, activity }
 }
 
 export function adjustStock(db, user, { product, expected, available, reason }) {

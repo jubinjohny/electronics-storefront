@@ -35,6 +35,7 @@ function logout() {
 <template>
   <section class="stack">
     <template v-if="store.user">
+      <button v-if="store.desk" class="soft" @click="open('Store operations')">Store operations</button>
       <h3>{{ store.user.handle || 'Guest session' }}</h3>
       <button class="action" @click="open('Orders')">Orders and visits</button>
       <p v-if="!store.user.handle">

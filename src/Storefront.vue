@@ -42,6 +42,7 @@ import Account from './Account.vue'
 import History from './History.vue'
 import Details from './Details.vue'
 import Compare from './Compare.vue'
+import Operations from './Operations.vue'
 const refine = ref(null)
 const dialog = ref(null),
   query = ref(''),
@@ -329,7 +330,7 @@ function backdrop(event) {
   <div v-if="notice && !panel" class="toast row" role="status">{{ notice }}</div>
   <dialog
     ref="dialog"
-    :class="{ wide: panel === 'Compare' }"
+    :class="{ wide: panel === 'Compare', operations: panel === 'Store operations' }"
     @click="backdrop"
     @cancel.prevent="open('')"
     aria-labelledby="dialog-title"
@@ -345,6 +346,7 @@ function backdrop(event) {
       <Account v-else-if="panel === 'Account'" />
       <Details v-else-if="panel === 'Details'" :key="selected" />
       <History v-else-if="panel === 'Orders'" />
+      <Operations v-else-if="store.desk && panel === 'Store operations'" />
       <Compare v-else-if="panel === 'Compare'" />
     </div>
   </dialog>
