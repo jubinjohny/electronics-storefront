@@ -1,9 +1,8 @@
-import { fileURLToPath } from 'node:url'
+import { file } from './data.js'
 import { existsSync } from 'node:fs'
 import { database } from './db.js'
 import { setStaff } from './operations.js'
 
-const file = fileURLToPath(new URL('../.data/store.sqlite', import.meta.url))
 const [action, handle] = process.argv.slice(2)
 let db
 try {

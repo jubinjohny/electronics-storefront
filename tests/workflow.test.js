@@ -6,7 +6,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { build } from 'vite'
 import { app } from '../server/http.js'
 import { database, signIn } from '../server/db.js'
-import { setStaff } from '../server/operations.js'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -19,8 +20,12 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   const employee = { handle: 'floor-staff', password: 'temporary-staff-password' }
   const db = database(file)
   await signIn(db, 'register', employee, '')
-  setStaff(db, 'grant', employee.handle)
   db.close()
+  const staff = fileURLToPath(new URL('../server/staff.js', import.meta.url))
+  execFileSync(process.execPath, [staff, 'grant', employee.handle], {
+    env: { ...process.env, STORE_DB: file },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   const server = app(file).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
