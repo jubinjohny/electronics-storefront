@@ -69,7 +69,7 @@ To remove staff access, run `node server/staff.js revoke counter`. Granting or r
 
 ## Return a device
 
-The demo uses a 14-day window measured from pickup or delivery, including weekends. No money changes hands. A guest can request a return while the original session is active. Register before ending the session to keep access.
+The demo uses a 14-day window measured from pickup or delivery, including weekends. No money changes hands. Guest access lasts seven days from the start of the session, even if the return deadline is later. Check the access deadline in **Orders** and choose **Create an account to keep guest history** before it expires. This keeps shipments, receipts and returns available after signing back in. Ending the session or signing in to an existing account permanently ends access to guest orders.
 
 1. Open **Orders → Start a return** on a completed order. Choose a device, how many units to return and a reason. **Request return** creates a reference for the simulated returns counter. Only one request per model on that order can be open at a time.
 2. The original receipt stays intact. Use **Withdraw return** before inspection to release the requested quantity for a new request. Refresh to see decisions from the other browser.

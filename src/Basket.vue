@@ -12,6 +12,7 @@ import {
   addIssue,
   picture,
   total,
+  time,
   currency,
   checkout,
   run,
@@ -88,6 +89,11 @@ import {
       <p>
         Uncollected and unshipped holds expire in {{ store.holdHours }} hours. No charges, taxes or
         real deliveries.
+      </p>
+      <p v-if="!store.user?.handle">
+        <template v-if="store.user">Guest access ends {{ time(store.user.guestExpires) }}.</template>
+        <template v-else>Guest access lasts seven days.</template>
+        Create an account before it ends to use the full 14-day return window.
       </p>
       <button
         class="action"

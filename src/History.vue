@@ -29,8 +29,9 @@ function cancel(action, data) {
     </button>
     <template v-if="store.user && !store.user.handle">
       <p>
-        Ending this guest session cancels unshipped holds and upcoming visits. Shipped orders
-        continue, but you lose access to their receipts.
+        Guest access ends {{ time(store.user.guestExpires) }}. Create an account before then to
+        keep your receipts and manage returns. Ending this session cancels unshipped holds and
+        upcoming visits. Shipped orders continue.
       </p>
       <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
     </template>

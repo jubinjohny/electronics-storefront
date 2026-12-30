@@ -121,9 +121,10 @@ onMounted(() => {
 })
 onUnmounted(() => window.removeEventListener('focus', refresh))
 watch(
-  () => store.orders,
-  (orders, previous, onCleanup) => {
+  [() => store.orders, () => store.user?.guestExpires],
+  ([orders, guestExpires], previous, onCleanup) => {
     const deadlines = []
+    if (guestExpires) deadlines.push(guestExpires)
     for (const order of orders) {
       if (['Reserved', 'Ready'].includes(order.status)) deadlines.push(Date.parse(order.expires))
       if (order.returns && !order.returns.closed) deadlines.push(Date.parse(order.returns.until))

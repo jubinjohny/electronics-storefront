@@ -11,6 +11,7 @@ import {
   notify,
   run,
   panel,
+  time,
   checkoutSignIn,
 } from './shop.js'
 const create = ref(!!store.user && !store.user.handle),
@@ -23,6 +24,14 @@ const guestHolds = computed(
     (store.mine.length ||
       store.orders.some((order) => ['Reserved', 'Ready'].includes(order.status))),
 )
+const guestHistory = computed(
+  () => !store.user?.handle && (store.mine.length || store.orders.length || store.visitHistory?.length),
+)
+const logoutLabel = computed(() => {
+  if (store.user?.handle) return 'Sign out'
+  if (!confirmEnd.value || !guestHistory.value) return 'End guest session'
+  return guestHolds.value ? 'Cancel holds and end session' : 'Lose guest history and end session'
+})
 const recovering = ref(false)
 function recover(active) {
   problem.value = ''
@@ -40,7 +49,7 @@ function submit() {
   })
 }
 function logout() {
-  if (guestHolds.value && !confirmEnd.value) {
+  if (guestHistory.value && !confirmEnd.value) {
     confirmEnd.value = true
     return
   }
@@ -60,24 +69,18 @@ function logout() {
       <h3>{{ store.user.handle || 'Guest session' }}</h3>
       <button class="action" @click="open('Orders')">Orders and visits</button>
       <p v-if="!store.user.handle">
-        Ending this session cancels unshipped holds and upcoming visits. You lose access to all
-        guest receipts, including shipped orders.
+        Guest access ends {{ time(store.user.guestExpires) }}. Ending this session cancels
+        unshipped holds and upcoming visits. You lose access to guest receipts and returns.
       </p>
       <button :disabled="busy" class="soft" @click="logout">
-        {{
-          store.user.handle
-            ? 'Sign out'
-            : confirmEnd && guestHolds
-              ? 'Cancel holds and end session'
-              : 'End guest session'
-        }}
+        {{ logoutLabel }}
       </button>
     </template>
     <PasswordReset v-if="recovering" v-model="handle" @back="recover(false)" />
     <form v-else-if="!store.user?.handle" class="stack" @submit.prevent="submit">
       <h3>{{ create ? 'Create a local account' : 'Sign in' }}</h3>
       <p v-if="store.user && create">
-        Your new account keeps this guest session’s reservations, visits and cart.
+        Your new account keeps this guest session’s orders, returns, visits and cart.
       </p>
       <p v-else-if="store.user">Signing in transfers this cart and ends the guest session.</p>
       <p>Your username appears beside reviews. Use a test password on this local demo.</p>
@@ -99,8 +102,12 @@ function logout() {
           minlength="10"
           maxlength="128"
       /></label>
-      <label class="row" v-if="!create && guestHolds">
-        <input type="checkbox" required /> Cancel unshipped holds and upcoming visits when I sign in
+      <label class="row" v-if="!create && guestHistory">
+        <input type="checkbox" required />
+        <span>
+          I understand that signing in to an existing account ends access to guest history and returns.
+          <template v-if="guestHolds">It also cancels unshipped holds and upcoming visits.</template>
+        </span>
       </label>
       <button class="action" :disabled="busy">{{ create ? 'Create account' : 'Sign in' }}</button>
       <button type="button" v-if="!create" class="text" :disabled="busy" @click="recover(true)">

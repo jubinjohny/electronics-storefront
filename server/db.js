@@ -48,7 +48,8 @@ export function products(db) {
 export function current(db, token) {
   return db
     .prepare(
-      'SELECT id,handle FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?',
+      `SELECT id,handle,CASE WHEN handle IS NULL THEN expires END AS guestExpires
+       FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?`,
     )
     .get(digest(token), Date.now())
 }
