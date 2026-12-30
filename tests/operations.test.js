@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { current, database, products, signIn } from '../server/db.js'
-import { setupCommunity } from '../server/community.js'
+import { expireVisits, visitHistory } from '../server/attendance.js'
+import { setupCommunity, book, schedule } from '../server/community.js'
 import { setupOrders, history, place, cancel } from '../server/orders.js'
-import { setStaff, desk, adjustStock, advanceOrder } from '../server/operations.js'
+import { setStaff, desk, adjustStock, advanceOrder, attend } from '../server/operations.js'
 
 const operator = { id: 'clerk', handle: 'Taylor' }
 const shopper = { id: 'buyer', handle: 'Casey' }
@@ -125,4 +126,58 @@ test('dispatch consumes stock, retains limits during shipping and cannot be canc
   assert.equal(history(db, shopper.id)[0].tracking, shipped.tracking)
   assert.equal(products(db)[0].stock, before - 1)
   assert.equal(place(db, shopper.id, next).status, 'Reserved')
+})
+
+test('staff check-in and return protect the demo schedule without consuming sale inventory', (t) => {
+  const db = fixture(t)
+  const stock = products(db)
+  const [first, next] = schedule(db, shopper.id).slots
+  book(db, shopper.id, { product: 1, starts: first })
+  const initial = desk(db, operator).visits[0]
+  book(db, shopper.id, { product: 1, starts: next, revision: initial.revision, expected: first })
+  const start = Date.parse(next)
+  assert.throws(
+    () => attend(db, operator, { revision: initial.revision, next: 'Cancelled by staff' }),
+    { status: 409 },
+  )
+  const visit = desk(db, operator, start).visits[0]
+  const begin = { revision: visit.revision, next: 'In progress' }
+  assert.equal(visit.canStart, true)
+  assert.equal(visitHistory(db, shopper.id, start)[0].stage, 'Awaiting staff')
+  assert.throws(() => attend(db, operator, begin, start - 1), { status: 409 })
+  assert.throws(() => attend(db, shopper, begin, start), { status: 403 })
+  attend(db, operator, begin, start)
+  assert.throws(() => attend(db, operator, begin, start), { status: 409 })
+  const finish = { revision: visit.revision, next: 'Completed' }
+  expireVisits(db, start + 3600000)
+  assert.equal(desk(db, operator, start + 3600000).visits[0].stage, 'In progress')
+  attend(db, operator, finish, start + 3600000)
+  assert.throws(() => attend(db, operator, finish, start + 3600000), { status: 409 })
+  assert.equal(visitHistory(db, shopper.id)[0].stage, 'Completed')
+  assert.equal(visitHistory(db, operator.id).length, 0)
+  assert.equal(desk(db, operator).visits.length, 0)
+  assert.deepEqual(products(db), stock)
+})
+
+test('a staff cancellation reopens the time and missed visits close at the half hour', (t) => {
+  const db = fixture(t)
+  const [starts] = schedule(db, shopper.id).slots
+  book(db, shopper.id, { product: 1, starts })
+  const { revision } = desk(db, operator).visits[0]
+  attend(db, operator, { revision, next: 'Cancelled by staff' })
+  assert.ok(schedule(db, shopper.id).slots.includes(starts))
+  book(db, shopper.id, { product: 1, starts })
+  assert.throws(() => attend(db, operator, { revision, next: 'Cancelled by staff' }), {
+    status: 409,
+  })
+  const end = Date.parse(starts) + 30 * 60000
+  expireVisits(db, end - 1)
+  assert.equal(desk(db, operator, end - 1).visits[0].canStart, true)
+  expireVisits(db, end)
+  expireVisits(db, end)
+  assert.equal(desk(db, operator, end).visits.length, 0)
+  assert.deepEqual(
+    visitHistory(db, shopper.id, end).map((entry) => entry.stage),
+    ['Missed', 'Cancelled by staff'],
+  )
 })

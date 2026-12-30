@@ -1,5 +1,6 @@
+import { expireVisits, visitHistory } from './attendance.js'
 import { createServer } from 'node:http'
-import { desk, adjustStock, advanceOrder } from './operations.js'
+import { desk, adjustStock, advanceOrder, attend } from './operations.js'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { check, database, current, digest, products, signIn } from './db.js'
@@ -75,6 +76,7 @@ export function app(file, dev) {
           ?.split('=')[1] || ''
       let shopper = current(db, token)
       const snapshot = () => {
+        expireVisits(db)
         expire(db)
         closeEndedGuests(db)
         return {
@@ -83,6 +85,7 @@ export function app(file, dev) {
           reviews: reviews(db),
           user: shopper || null,
           desk: desk(db, shopper),
+          visitHistory: shopper ? visitHistory(db, shopper.id) : [],
           orders: shopper ? history(db, shopper.id) : [],
           ...schedule(db, shopper?.id || ''),
         }
@@ -123,8 +126,10 @@ export function app(file, dev) {
       }
       check(shopper, 'Your session expired. Please sign in again.', 401)
       closeEndedGuests(db)
+      expireVisits(db)
       let receipt
       if (action === 'stock') adjustStock(db, shopper, data)
+      else if (action === 'attendance') attend(db, shopper, data)
       else if (action === 'dispatch') advanceOrder(db, shopper, data)
       else if (action === 'orders') receipt = place(db, shopper.id, data)
       else if (action === 'cancel') receipt = cancel(db, shopper.id, data.id)

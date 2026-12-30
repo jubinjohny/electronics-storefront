@@ -1,3 +1,4 @@
+import { expireVisits, visitQueue, recordVisit } from './attendance.js'
 import { randomInt } from 'node:crypto'
 import { release, expire } from './orders.js'
 import { atomic, check } from './db.js'
@@ -29,7 +30,7 @@ export function requireStaff(db, user) {
   check(allowed(db, user), 'Staff access required.', 403)
 }
 
-export function desk(db, user) {
+export function desk(db, user, now = Date.now()) {
   if (!allowed(db, user)) return null
   const audit = db
     .prepare(
@@ -57,7 +58,7 @@ export function desk(db, user) {
     JOIN users ON users.id=operator ORDER BY order_events.rowid DESC LIMIT 10`,
     )
     .all()
-  return { audit, orders, activity }
+  return { audit, orders, activity, visits: visitQueue(db, user.id, now) }
 }
 
 export function adjustStock(db, user, { product, expected, available, reason }) {
@@ -124,5 +125,13 @@ export function advanceOrder(db, user, { id, expected, next, code }) {
     db.prepare(
       'INSERT INTO order_events(order_id,state,changed,operator,code) VALUES(?,?,?,?,?)',
     ).run(id, next, new Date().toISOString(), user.id, reference)
+  })
+}
+
+export function attend(db, user, data, now = Date.now()) {
+  expireVisits(db, now)
+  atomic(db, () => {
+    requireStaff(db, user)
+    recordVisit(db, user, data, now)
   })
 }

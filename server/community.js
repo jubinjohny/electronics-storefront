@@ -1,5 +1,7 @@
+import { setupAttendance, assertNoCurrentVisit } from './attendance.js'
+import { randomUUID } from 'node:crypto'
 import catalog from '../catalog.json' with { type: 'json' }
-import { check } from './db.js'
+import { check, atomic } from './db.js'
 export function setupCommunity(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS reviews (
@@ -7,8 +9,9 @@ export function setupCommunity(db) {
       rating INTEGER, comment TEXT, PRIMARY KEY(product,owner));
     CREATE TABLE IF NOT EXISTS appointments (
       owner TEXT REFERENCES users(id), product INTEGER REFERENCES stock(id),
-      starts TEXT UNIQUE, PRIMARY KEY(owner,product));
+      starts TEXT UNIQUE, revision TEXT, PRIMARY KEY(owner,product));
   `)
+  setupAttendance(db)
 }
 export function reviews(db) {
   return db
@@ -62,18 +65,21 @@ export function book(db, owner, { product, starts, expected = null }) {
     catalog.products.some((p) => p.id === product),
     'Choose a product.',
   )
-  const { mine, slots } = schedule(db, owner)
-  const previous = mine.find((visit) => visit.product === product)?.starts ?? null
-  // Replaying a successful request is safe. An older tab must not replace a newer appointment.
-  if (previous === starts) return
-  check(previous === expected, 'Your demo changed. Review its current time and try again.', 409)
-  if (starts === null) {
-    db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner, product)
-    return
-  }
-  check(slots.includes(starts), 'This slot is unavailable. Choose a new time.', 409)
-  db.prepare(
-    `INSERT INTO appointments VALUES(?,?,?) ON CONFLICT(owner,product)
-    DO UPDATE SET starts=excluded.starts`,
-  ).run(owner, product, starts)
+  atomic(db, () => {
+    const { mine, slots } = schedule(db, owner)
+    const previous = mine.find((visit) => visit.product === product)?.starts ?? null
+    // Replaying a successful request is safe. An older tab must not replace a newer appointment.
+    if (previous === starts) return
+    check(previous === expected, 'Your demo changed. Review its current time and try again.', 409)
+    if (starts === null) {
+      db.prepare('DELETE FROM appointments WHERE owner=? AND product=?').run(owner, product)
+      return
+    }
+    assertNoCurrentVisit(db, owner, product)
+    check(slots.includes(starts), 'This slot is unavailable. Choose a new time.', 409)
+    db.prepare(
+      `INSERT INTO appointments(owner,product,starts,revision) VALUES(?,?,?,?) ON CONFLICT(owner,product)
+    DO UPDATE SET starts=excluded.starts,revision=excluded.revision`,
+    ).run(owner, product, starts, randomUUID())
+  })
 }
