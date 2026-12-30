@@ -16,6 +16,12 @@ export function database(file) {
     PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS stock (id INTEGER PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty >= 0));
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, handle TEXT UNIQUE COLLATE NOCASE, salt TEXT, verifier BLOB);
+    CREATE TABLE IF NOT EXISTS staff (owner TEXT PRIMARY KEY REFERENCES users(id));
+    CREATE TABLE IF NOT EXISTS stock_log (
+      seq INTEGER PRIMARY KEY, product INTEGER NOT NULL REFERENCES stock(id),
+      operator TEXT NOT NULL REFERENCES users(id), logged TEXT NOT NULL,
+      previous INTEGER NOT NULL, available INTEGER NOT NULL, reason TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(id), expires INTEGER);
   `)
   const seed = db.prepare('INSERT OR IGNORE INTO stock VALUES(?,?)')
@@ -90,4 +96,17 @@ export async function signIn(db, action, data, token) {
     Date.now() + 7 * 86400000,
   )
   return fresh
+}
+
+// Reserve inventory and save the receipt together. No await may split a transaction.
+export function atomic(db, operation) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = operation()
+    db.exec('COMMIT')
+    return result
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
+  }
 }

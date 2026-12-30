@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { allowance, limits } from '../limits.js'
-import { check, products } from './db.js'
+import { check, products, atomic } from './db.js'
 import catalog from '../catalog.json' with { type: 'json' }
 
 const duration = catalog.holdHours * 3600000
@@ -14,18 +14,6 @@ export function setupOrders(db) {
   CREATE INDEX IF NOT EXISTS active_holds ON orders(created) WHERE status='Reserved'`)
 }
 
-// Reserve inventory and save the receipt together. No await may split a transaction.
-function atomic(db, operation) {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = operation()
-    db.exec('COMMIT')
-    return result
-  } catch (err) {
-    db.exec('ROLLBACK')
-    throw err
-  }
-}
 function receipt(row) {
   const { id, lines, total, method, created, status } = row
   const expires = new Date(Date.parse(created) + duration).toISOString()
