@@ -132,6 +132,10 @@ watch(
     onCleanup(() => window.clearTimeout(timer))
   },
 )
+// The keyboard can leave feedback above the visible part of a tall account form.
+watch([problem, notice], () => {
+  if (panel.value === 'Account' && (problem.value || notice.value)) dialog.value.scrollTop = 0
+})
 watch(panel, async (name) => {
   await nextTick()
   if (!name) {

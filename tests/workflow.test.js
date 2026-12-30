@@ -397,8 +397,10 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await fill('[autocomplete=one-time-code]', secret)
   await fill('[autocomplete=new-password]', replacement)
   await fill('dialog form label:last-of-type input', 'wrong-confirmation')
+  one('dialog').scrollTop = 260
   await click(button('Reset password'))
   assert.match(one('dialog [role=alert]').textContent, /must match/)
+  assert.equal(one('dialog').scrollTop, 0)
   await fill('dialog form label:last-of-type input', replacement)
   await click(button('Reset password'))
   await until(() => button('Sign in'), 'Account recovery')
