@@ -123,9 +123,11 @@ onUnmounted(() => window.removeEventListener('focus', refresh))
 watch(
   () => store.orders,
   (orders, previous, onCleanup) => {
-    const deadlines = orders
-      .filter((o) => ['Reserved', 'Ready'].includes(o.status))
-      .map((o) => Date.parse(o.expires))
+    const deadlines = []
+    for (const order of orders) {
+      if (['Reserved', 'Ready'].includes(order.status)) deadlines.push(Date.parse(order.expires))
+      if (order.returns && !order.returns.closed) deadlines.push(Date.parse(order.returns.until))
+    }
     if (!deadlines.length) return
     const delay = Math.max(1000, Math.min(...deadlines) - Date.now() + 100)
     const timer = window.setTimeout(refresh, delay)

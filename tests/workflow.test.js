@@ -487,10 +487,26 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => one('.desk .activity')?.textContent.includes('Received'), 'Inventory recorded')
   assert.equal((await memberState()).products[0].stock, changed)
   await click('[aria-label="Close"]')
+
+  // Let just the delivery window expire while its return form is open.
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
+  const events = database(file)
+  events.prepare("UPDATE order_events SET changed=? WHERE order_id=? AND state='Delivered'").run(
+    new Date(Date.now() - 14 * 86400000 + 1000).toISOString(),
+    delivered.id,
+  )
+  events.close()
   cookie = memberCookie
   window.dispatchEvent(new Event('focus'))
   await until(() => one('[role=alert]'), 'Return to shopper account')
   await click('[aria-label="Orders"]')
   assert.ok(one('dialog').textContent.includes('Picked up'))
   assert.ok(one('dialog').textContent.includes('Demo completed'))
+  const delivery = all('dialog article').find((row) => row.textContent.includes(delivered.tracking))
+  await click(delivery.querySelector('.returns .soft'))
+  assert.ok(delivery.querySelector('.returns form'))
+  t.mock.timers.tick(2000)
+  await until(() => delivery.textContent.includes('return window has ended'), 'Return deadline')
+  assert.equal(delivery.querySelector('.returns form'), null)
+  assert.ok(button('Start a return'), 'The pickup is still eligible')
 })
