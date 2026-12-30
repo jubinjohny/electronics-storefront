@@ -14,6 +14,12 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const phone = { width: 375, height: 812 }
 const desktop = { width: 1366, height: 820 }
 
+async function capture(page, name) {
+  if (process.env.STORE_SCREENSHOTS) {
+    await page.screenshot({ path: join(process.env.STORE_SCREENSHOTS, name + '.png') })
+  }
+}
+
 async function fits(page) {
   const nodes = page.locator('html, dialog[open]')
   for (const element of await nodes.all()) {
@@ -150,6 +156,34 @@ for (const [role, customerView, clerkView] of [
       await button(customer, 'Refresh orders').click()
       await customer.getByText('Picked up · Pickup', { exact: true }).waitFor()
       assert.equal(await customer.locator('.handoff').count(), 0)
+      await button(customer, 'Start a return').click()
+      assert.equal(await customer.getByLabel('Quantity to return').locator('option').count(), 2)
+      await customer.getByLabel('Reason for return').selectOption('Changed my mind')
+      await fits(customer)
+      await button(customer, 'Request return').scrollIntoViewIfNeeded()
+      await capture(customer, 'return-form-' + role)
+      await button(customer, 'Request return').click()
+      await button(customer, 'Withdraw return').click()
+      await button(customer, 'Confirm withdrawal').click()
+      await customer.getByText('Withdrawn', { exact: true }).waitFor()
+      await button(customer, 'Start a return').click()
+      await customer.getByLabel('Reason for return').selectOption('Wrong model')
+      await button(customer, 'Request return').click()
+      await button(customer, 'Withdraw return').waitFor()
+      await button(clerk, 'Refresh staff queue').click()
+      await button(clerk, 'Returns 1').click()
+      await button(clerk, 'Review return').click()
+      await clerk.getByLabel('Inspection outcome').selectOption('Restocked')
+      await clerk.getByText('Add 1 to available stock.').waitFor()
+      await fits(clerk)
+      await capture(clerk, 'return-desk-' + (clerkView === phone ? 'phone' : 'desktop'))
+      await button(clerk, 'Confirm outcome').click()
+      await clerk.getByText('No returns waiting for review.').waitFor()
+      await button(customer, 'Refresh orders').click()
+      await customer.getByText('Received · back in stock', { exact: true }).waitFor()
+      await button(customer, 'Start a return').click()
+      assert.equal(await customer.getByLabel('Quantity to return').locator('option').count(), 1)
+      await button(customer, 'Never mind').click()
       await customer.setViewportSize({ width: 812, height: 375 })
       await fits(customer)
 

@@ -67,6 +67,17 @@ In **Inventory**, select **Adjust** and enter the new available quantity from 0 
 
 To remove staff access, run `node server/staff.js revoke counter`. Granting or revoking access ends that account’s current sessions. Keep access to the local database and terminal private. The code exchange is a simulated handoff and provides no independent identity verification.
 
+## Return a device
+
+The demo uses a 14-day window measured from pickup or delivery, including weekends. No money changes hands. A guest can request a return while the original session is active. Register before ending the session to keep access.
+
+1. Open **Orders → Start a return** on a completed order. Choose a device, how many units to return and a reason. **Request return** creates a reference for the simulated returns counter. Only one request per model on that order can be open at a time.
+2. The original receipt stays intact. Use **Withdraw return** before inspection to release the requested quantity for a new request. Refresh to see decisions from the other browser.
+3. A different staff account opens **Store operations → Returns**, refreshes the queue and matches the return number, model and quantity. Choose **Review return** and record the result. A resellable device re-enters inventory once. Keep faulty or damaged units off the shelf for separate inspection. A decline requires a reason visible to the customer.
+4. A timely request can still be reviewed after the deadline. Completed returns reduce the eligible quantity. Withdrawals and declines allow another request during the original window.
+
+The browser suite exercises a partial return, withdrawal, inspection and stock update. API tests cover a guest delivery across restart, competing staff decisions, account separation, deadlines and damaged goods.
+
 ## Recover a local account
 
 1. Open **Account → Forgot password?** on the sign-in screen. If you are a guest, first choose **Already registered? Sign in**. Keep the guest session open until you decide whether to sign in.

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import ItemReturns from './ItemReturns.vue'
 import { RefreshCw } from '@lucide/vue'
 import { store, open, time, currency, busy, request, run, notify, visitName } from './shop.js'
 const confirm = ref('')
@@ -85,6 +86,7 @@ function cancel(action, data) {
         ><b>{{ currency(line.qty * line.price) }}</b>
       </div>
       <h3>{{ currency(order.total) }} CAD</h3>
+      <ItemReturns v-if="order.returns" :order="order" :key="order.returns.records.length" />
       <button
         v-if="['Reserved', 'Ready'].includes(order.status)"
         :disabled="busy"

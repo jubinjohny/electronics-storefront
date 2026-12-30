@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { CalendarDays, RefreshCw, PackageCheck, Boxes } from '@lucide/vue'
+import { CalendarDays, RefreshCw, PackageCheck, Boxes, CornerUpLeft } from '@lucide/vue'
+import ReturnsDesk from './ReturnsDesk.vue'
 import { store, request, run, busy, notify, time } from './shop.js'
 
 const section = ref('orders')
@@ -100,6 +101,9 @@ function saveCount() {
         <button :aria-pressed="section === 'stock'" @click="changeSection('stock')">
           <Boxes /> Inventory
         </button>
+        <button :aria-pressed="section === 'returns'" @click="changeSection('returns')">
+          <CornerUpLeft /> Returns {{ store.desk.returns.pending.length }}
+        </button>
       </div>
       <button class="icon" aria-label="Refresh staff queue" :disabled="busy" @click="refresh">
         <RefreshCw />
@@ -173,6 +177,7 @@ function saveCount() {
         </div>
       </template>
     </template>
+    <ReturnsDesk v-else-if="section === 'returns'" />
     <template v-else-if="section === 'visits'">
       <p class="brief">
         Start the demo during the scheduled 30-minute window. Refresh the queue when the customer

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setupReturns, returnOptions } from './returns.js'
 import { allowance, limits } from '../limits.js'
 import { check, products, atomic } from './db.js'
 import catalog from '../catalog.json' with { type: 'json' }
@@ -17,6 +18,7 @@ export function setupOrders(db) {
     PRIMARY KEY(order_id,state)
   );
   CREATE INDEX IF NOT EXISTS active_holds ON orders(created) WHERE status IN ('Reserved','Ready')`)
+  setupReturns(db)
 }
 
 function receipt(row) {
@@ -75,6 +77,8 @@ export function history(db, owner) {
       if (row.status === 'Ready') order.code = events.find((entry) => entry.state === 'Ready')?.code
       const parcel = events.find((entry) => entry.state === 'Shipped')
       if (parcel) order.tracking = parcel.code
+      const returns = returnOptions(db, order)
+      if (returns) order.returns = returns
       return order
     })
 }

@@ -2,6 +2,7 @@ import { expireVisits, visitQueue, recordVisit } from './attendance.js'
 import { randomInt } from 'node:crypto'
 import { release, expire } from './orders.js'
 import { atomic, check } from './db.js'
+import { inspectReturn, returnQueue } from './returns.js'
 
 export function setStaff(db, action, handle) {
   check(
@@ -65,7 +66,21 @@ export function desk(db, user, now = Date.now()) {
       .all()
       .map((row) => [row.product, row.revision]),
   )
-  return { audit, orders, activity, visits: visitQueue(db, user.id, now), stockVersions }
+  return {
+    audit,
+    orders,
+    activity,
+    visits: visitQueue(db, user.id, now),
+    stockVersions,
+    returns: returnQueue(db, user),
+  }
+}
+
+export function decideReturn(db, user, data) {
+  atomic(db, () => {
+    requireStaff(db, user)
+    inspectReturn(db, user, data)
+  })
 }
 
 export function adjustStock(db, user, { product, expected, revision, available, reason }) {
