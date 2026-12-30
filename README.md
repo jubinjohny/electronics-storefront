@@ -1,6 +1,6 @@
 # Electronics Storefront
 
-Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
+Device Catalog is an independent shopping demo. It has no retail or manufacturer affiliation. Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
 
 ## Host the demonstration behind HTTPS
 
