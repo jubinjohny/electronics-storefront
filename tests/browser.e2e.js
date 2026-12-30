@@ -378,6 +378,9 @@ test(engine + ' · a customer can close an unused demo account from a phone', as
   await summary.click()
   await page.waitForFunction(() => document.querySelector('details[open] input[type=password]')?.value === '')
   await password.fill('isolated-test-account')
+  // The browser can deliver the opening toggle after filling a saved password.
+  await summary.locator('..').dispatchEvent('toggle')
+  assert.equal(await password.inputValue(), 'isolated-test-account')
   await page.getByLabel('I understand this cannot be undone.').check()
   await fits(page)
   await confirm.click()

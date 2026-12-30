@@ -22,8 +22,8 @@ function submit() {
 </script>
 
 <template>
-  <details @toggle="reset">
-    <summary>Close my account</summary>
+  <details @toggle="!$event.target.open && reset()">
+    <summary @click="reset">Close my account</summary>
     <form class="stack" @submit.prevent="submit">
       <p>
         Permanently remove the username {{ store.user.handle }}, password and public reviews.
