@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+import { release, expire } from './orders.js'
 import { atomic, check } from './db.js'
 
 export function setStaff(db, action, handle) {
@@ -35,10 +37,25 @@ export function desk(db, user) {
       FROM stock_log JOIN users ON operator=users.id ORDER BY seq DESC LIMIT 12`,
     )
     .all()
-  return { audit }
+  const orders = db
+    .prepare(
+      `SELECT orders.id,handle,owner,method,created,status,lines
+    FROM orders JOIN users ON owner=users.id
+    WHERE status IN ('Reserved','Ready','Shipped') ORDER BY created`,
+    )
+    .all()
+    .map(({ owner, lines, ...order }) => ({
+      ...order,
+      mine: owner === user.id,
+      lines: JSON.parse(lines),
+      next: nextState(order),
+      expires: new Date(Date.parse(order.created) + 72 * 3600000).toISOString(),
+    }))
+  return { audit, orders }
 }
 
 export function adjustStock(db, user, { product, expected, available, reason }) {
+  expire(db)
   atomic(db, () => {
     requireStaff(db, user)
     check(Number.isSafeInteger(product), 'Select an item.')
@@ -62,5 +79,44 @@ export function adjustStock(db, user, { product, expected, available, reason }) 
       `INSERT INTO stock_log(product,operator,logged,previous,available,reason)
       VALUES(?,?,?,?,?,?)`,
     ).run(product, user.id, new Date().toISOString(), expected, available, reason)
+  })
+}
+
+function nextState(order) {
+  if (order.method === 'Pickup')
+    return { Reserved: 'Ready', Ready: 'Picked up' }[order.status] ?? null
+  if (order.method === 'Delivery')
+    return { Reserved: 'Shipped', Shipped: 'Delivered' }[order.status] ?? null
+  return null
+}
+
+export function advanceOrder(db, user, { id, expected, next, code }) {
+  expire(db)
+  atomic(db, () => {
+    requireStaff(db, user)
+    check(typeof id === 'string', 'Choose a reservation.')
+    const row = db.prepare('SELECT * FROM orders WHERE id=?').get(id)
+    check(row && row.status === expected, 'Reservation changed. Review the updated queue.', 409)
+    check(row.owner !== user.id, 'Another staff member must handle your reservation.', 403)
+    const cancel = next === 'Cancelled' && ['Reserved', 'Ready'].includes(row.status)
+    check(cancel || (next && nextState(row) === next), 'Invalid fulfillment step.', 409)
+    if (!cancel && row.status === 'Ready') {
+      const ready = db
+        .prepare("SELECT code FROM order_events WHERE order_id=? AND state='Ready'")
+        .get(id)
+      check(
+        typeof code === 'string' && ready?.code === code,
+        'Check the customer’s collection code.',
+      )
+    }
+    // Reservation already removed these units. Only cancellation or expiry restores them.
+    if (cancel) release(db, row, next)
+    else db.prepare('UPDATE orders SET status=? WHERE id=?').run(next, id)
+    let reference = null
+    if (next === 'Ready') reference = String(randomInt(100000, 1000000))
+    if (next === 'Shipped') reference = 'SIM-' + id.slice(0, 8).toUpperCase()
+    db.prepare(
+      'INSERT INTO order_events(order_id,state,changed,operator,code) VALUES(?,?,?,?,?)',
+    ).run(id, next, new Date().toISOString(), user.id, reference)
   })
 }

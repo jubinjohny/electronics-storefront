@@ -8,7 +8,7 @@ const create = ref(!!store.user && !store.user.handle),
 const guestHolds = computed(
   () =>
     !store.user?.handle &&
-    (store.mine.length || store.orders.some((order) => order.status === 'Reserved')),
+    (store.mine.length || store.orders.some((order) => ['Reserved', 'Ready'].includes(order.status))),
 )
 function submit() {
   run(async () => {

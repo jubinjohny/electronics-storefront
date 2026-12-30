@@ -123,7 +123,7 @@ watch(
   () => store.orders,
   (orders, previous, onCleanup) => {
     const deadlines = orders
-      .filter((o) => o.status === 'Reserved')
+      .filter((o) => ['Reserved', 'Ready'].includes(o.status))
       .map((o) => Date.parse(o.expires))
     if (!deadlines.length) return
     const delay = Math.max(1000, Math.min(...deadlines) - Date.now() + 100)

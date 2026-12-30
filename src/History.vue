@@ -42,14 +42,25 @@ function cancel(action, data) {
         ><small>{{ order.status }} · {{ order.method }}</small>
       </div>
       <p>Placed {{ time(order.created) }}</p>
-      <b v-if="order.status === 'Reserved'">Held until {{ time(order.expires) }}</b>
+      <b v-if="['Reserved', 'Ready'].includes(order.status)"
+        >Held until {{ time(order.expires) }}</b
+      >
+      <div v-if="order.code" class="handoff">
+        <small>Collection code</small>
+        <strong>{{ order.code }}</strong>
+        <p>Show this code at the pickup counter.</p>
+      </div>
+      <p v-if="order.tracking">Simulated tracking · {{ order.tracking }}</p>
+      <small v-for="event in order.events" :key="event.state">
+        {{ event.state }} · {{ time(event.changed) }}
+      </small>
       <div v-for="line in order.lines" class="row spread" :key="line.id">
         <span>{{ line.qty }} × {{ line.name }}</span
         ><b>{{ currency(line.qty * line.price) }}</b>
       </div>
       <h3>{{ currency(order.total) }} CAD</h3>
       <button
-        v-if="order.status === 'Reserved'"
+        v-if="['Reserved', 'Ready'].includes(order.status)"
         :disabled="busy"
         class="text"
         @click="confirm === order.id ? cancel('cancel', { id: order.id }) : (confirm = order.id)"
@@ -63,3 +74,18 @@ function cancel(action, data) {
     </template>
   </section>
 </template>
+
+<style scoped>
+.handoff {
+  background: var(--tint);
+  padding: 1rem;
+  border-radius: var(--radius);
+}
+.handoff strong {
+  display: block;
+  font:
+    700 1.6rem/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.15em;
+}
+</style>

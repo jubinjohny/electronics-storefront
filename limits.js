@@ -5,7 +5,7 @@ export function allowance(orders) {
   let total = limits.total
   const held = new Map()
   for (const order of orders) {
-    if (order.status !== 'Reserved') continue
+    if (!['Reserved', 'Ready', 'Shipped'].includes(order.status)) continue
     for (const { id, qty } of order.lines) {
       held.set(id, (held.get(id) || 0) + qty)
       total -= qty

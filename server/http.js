@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { desk, adjustStock } from './operations.js'
+import { desk, adjustStock, advanceOrder } from './operations.js'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { check, database, current, digest, products, signIn } from './db.js'
@@ -125,6 +125,7 @@ export function app(file, dev) {
       closeEndedGuests(db)
       let receipt
       if (action === 'stock') adjustStock(db, shopper, data)
+      else if (action === 'dispatch') advanceOrder(db, shopper, data)
       else if (action === 'orders') receipt = place(db, shopper.id, data)
       else if (action === 'cancel') receipt = cancel(db, shopper.id, data.id)
       else if (action === 'review') review(db, shopper, data)
