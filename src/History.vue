@@ -36,6 +36,11 @@ function cancel(action, data) {
         </button>
       </div>
     </article>
+    <div class="block" v-for="event in store.visitHistory" :key="event.revision">
+      <b>{{ store.products.find((p) => p.id === event.product)?.name }} · Store demo</b>
+      <p>{{ time(event.starts) }}</p>
+      <p>{{ event.stage === 'Completed' ? 'Demo completed' : event.stage }}</p>
+    </div>
     <article v-for="order in store.orders" :key="order.id" class="block stack">
       <div class="row spread">
         <strong>#{{ order.id.slice(0, 8) }}</strong
@@ -68,7 +73,7 @@ function cancel(action, data) {
         {{ confirm === order.id ? 'Confirm cancellation' : 'Cancel reservation' }}
       </button>
     </article>
-    <template v-if="!store.orders.length && !store.mine.length">
+    <template v-if="!store.orders.length && !store.mine.length && !store.visitHistory?.length">
       <h3>No reservations yet</h3>
       <button class="action" @click="open('')">Browse the collection</button>
     </template>

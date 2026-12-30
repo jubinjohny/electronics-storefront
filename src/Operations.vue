@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { RefreshCw, PackageCheck, Boxes } from '@lucide/vue'
+import { CalendarDays, RefreshCw, PackageCheck, Boxes } from '@lucide/vue'
 import { store, request, run, busy, notify, time } from './shop.js'
 
 const section = ref('orders')
@@ -48,6 +48,18 @@ function advance(order, next) {
     notify('#' + order.id.slice(0, 8) + ' · ' + next)
   })
 }
+function attendance(visit, next) {
+  const key = visit.revision + next
+  if (next !== 'In progress' && confirm.value !== key) {
+    confirm.value = key
+    return
+  }
+  run(async () => {
+    await request('attendance', { revision: visit.revision, next })
+    confirm.value = ''
+    notify(next === 'Completed' ? 'Demo finished' : next)
+  })
+}
 function startEdit(item) {
   edit.value = { product: item.id, available: item.stock, expected: item.stock, reason: 'Recount' }
 }
@@ -65,6 +77,13 @@ function saveCount() {
       <div class="row sections" aria-label="Staff tools" role="group">
         <button :aria-pressed="section === 'orders'" @click="changeSection('orders')">
           <PackageCheck /> Orders {{ store.desk.orders.length }}
+        </button>
+        <button
+          aria-label="Store demos"
+          :aria-pressed="section === 'visits'"
+          @click="changeSection('visits')"
+        >
+          <CalendarDays /> Demos {{ store.desk.visits.length }}
         </button>
         <button :aria-pressed="section === 'stock'" @click="changeSection('stock')">
           <Boxes /> Inventory
@@ -141,6 +160,56 @@ function saveCount() {
           <small>{{ log.handle }} · {{ time(log.changed) }}</small>
         </div>
       </template>
+    </template>
+    <template v-else-if="section === 'visits'">
+      <p class="brief">
+        Start the demo during the scheduled 30-minute window. Refresh the queue when the customer
+        arrives.
+      </p>
+      <p v-if="!store.desk.visits.length" class="blank">No active or upcoming demos.</p>
+      <article class="ticket stack" v-for="visit in store.desk.visits" :key="visit.revision">
+        <div>
+          <small>{{ time(visit.starts) }} · {{ visit.stage }}</small>
+          <h3>{{ productName(visit.product) }}</h3>
+          <p>{{ visit.handle || 'Guest' }}</p>
+        </div>
+        <p v-if="visit.mine">Another staff member must manage this appointment.</p>
+        <div v-else-if="visit.stage === 'In progress'" class="row">
+          <button class="action" :disabled="busy" @click="attendance(visit, 'Completed')">
+            {{ confirm === visit.revision + 'Completed' ? 'Confirm finish' : 'Finish demo' }}
+          </button>
+          <button
+            v-if="confirm === visit.revision + 'Completed'"
+            class="text"
+            @click="confirm = ''"
+          >
+            Back
+          </button>
+        </div>
+        <div v-else class="row">
+          <button
+            class="action"
+            :disabled="busy || !visit.canStart"
+            @click="attendance(visit, 'In progress')"
+          >
+            Start demo
+          </button>
+          <button class="text" :disabled="busy" @click="attendance(visit, 'Cancelled by staff')">
+            {{
+              confirm === visit.revision + 'Cancelled by staff'
+                ? 'Confirm cancellation'
+                : 'Cancel booking'
+            }}
+          </button>
+          <button
+            v-if="confirm === visit.revision + 'Cancelled by staff'"
+            class="text"
+            @click="confirm = ''"
+          >
+            Back
+          </button>
+        </div>
+      </article>
     </template>
     <template v-else>
       <p class="brief">

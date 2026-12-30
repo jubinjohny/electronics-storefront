@@ -343,6 +343,21 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await click('[aria-label="Account"]')
   assert.equal(button('Store operations'), undefined)
   await click('[aria-label="Close"]')
+  const beforeVisit = await (await fetch('/api/store')).json()
+  if (!beforeVisit.mine.length) {
+    const booked = await fetch('/api/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopper': beforeVisit.user.id },
+      body: JSON.stringify({ product: 1, starts: beforeVisit.slots[0] }),
+    })
+    assert.ok(booked.ok)
+  }
+  // Put the isolated appointment inside its check-in window without waiting until tomorrow.
+  const scheduleDb = database(file)
+  scheduleDb
+    .prepare('UPDATE appointments SET starts=? WHERE owner=?')
+    .run(new Date(Date.now() - 60000).toISOString(), beforeVisit.user.id)
+  scheduleDb.close()
   const memberCookie = cookie
   cookie = ''
   window.dispatchEvent(new Event('focus'))
@@ -385,6 +400,14 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => one('.desk .activity')?.textContent.includes('Delivered'), 'Delivery complete')
   const delivered = (await memberState()).orders.find((o) => o.status === 'Delivered')
   assert.ok(delivered.tracking.startsWith('SIM-'))
+  await click('[aria-label="Store demos"]')
+  await click(button('Start demo'))
+  await until(() => button('Finish demo'), 'Appointment started')
+  assert.equal((await memberState()).visitHistory[0].stage, 'In progress')
+  await click(button('Finish demo'))
+  await click(button('Confirm finish'))
+  await until(() => one('.desk .blank'), 'Appointment finished')
+  assert.equal((await memberState()).visitHistory[0].stage, 'Completed')
   await click(button('Inventory'))
   await click('[aria-label^=Adjust]')
   const changed = after.products[0].stock + 1
@@ -399,4 +422,5 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await until(() => one('[role=alert]'), 'Return to shopper account')
   await click('[aria-label="Orders"]')
   assert.ok(one('dialog').textContent.includes('Picked up'))
+  assert.ok(one('dialog').textContent.includes('Demo completed'))
 })
