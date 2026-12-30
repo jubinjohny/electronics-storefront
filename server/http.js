@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { desk, adjustStock, advanceOrder, attend } from './operations.js'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { check, database, current, digest, products, signIn } from './db.js'
+import { check, database, current, digest, products, resetPassword, signIn } from './db.js'
 import { setupOrders, expire, closeEndedGuests, history, place, cancel } from './orders.js'
 import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
@@ -108,6 +108,11 @@ export function app(file, dev) {
           : 'Your session expired. Please sign in again.',
         412,
       )
+      if (action === 'reset') {
+        check(!shopper?.handle, 'Sign out before resetting a password.', 409)
+        await resetPassword(db, data)
+        return send(200, { ok: true })
+      }
       if (['guest', 'login', 'register', 'logout'].includes(action)) {
         if (action === 'logout') {
           db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token))

@@ -18,6 +18,7 @@ export function setStaff(db, action, handle) {
     if (db.prepare(query).run(user.id).changes) {
       // Elevated permissions require a fresh sign-in. Revocation also ends existing sessions.
       db.prepare('DELETE FROM sessions WHERE owner=?').run(user.id)
+      db.prepare('DELETE FROM password_resets WHERE owner=?').run(user.id)
     }
   })
 }
