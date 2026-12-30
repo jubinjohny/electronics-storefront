@@ -95,6 +95,15 @@ for (const [role, customerView, clerkView] of [
 
       await signIn(customer, 'shopper', true)
       await customer.locator('.photo').first().click()
+      const storeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      await customer
+        .getByText('Available times · ' + storeZone, { exact: false })
+        .first()
+        .waitFor()
+      assert.match(
+        await customer.locator('dialog form select option').nth(1).textContent(),
+        /10:00/,
+      )
       await customer.locator('dialog form select').first().selectOption({ index: 1 })
       await button(customer, 'Confirm visit').click()
       await button(customer, 'Reschedule').click()

@@ -37,22 +37,22 @@ export function review(db, user, { product, rating, comment }) {
   ).run(product, user.id, rating, comment.trim())
 }
 
-export function schedule(db, owner) {
+export function schedule(db, owner, now = Date.now()) {
   const mine = db
     .prepare(
       'SELECT product,starts,revision FROM appointments WHERE owner=? AND starts>? ORDER BY starts',
     )
-    .all(owner, new Date().toISOString())
+    .all(owner, new Date(now).toISOString())
   const reserved = new Set(
     db
       .prepare('SELECT starts FROM appointments WHERE starts>?')
-      .all(new Date().toISOString())
+      .all(new Date(now).toISOString())
       .map((r) => r.starts),
   )
   const slots = []
   // Use calendar days in the local showroom timezone rather than repeated 24-hour intervals across DST.
   for (let d = 1; d <= 7; d++) {
-    const day = new Date()
+    const day = new Date(now)
     day.setDate(day.getDate() + d)
     if (day.getDay() === 0) continue
     for (const hour of [10, 12, 14, 16]) {
@@ -60,7 +60,7 @@ export function schedule(db, owner) {
       if (!reserved.has(day.toISOString())) slots.push(day.toISOString())
     }
   }
-  return { mine, slots }
+  return { mine, slots, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
 }
 export function book(db, owner, { product, starts, expected = null, revision = null }) {
   check(

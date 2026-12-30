@@ -36,6 +36,7 @@ function cancel(action, data) {
     <article v-for="visit in store.mine" :key="visit.revision" class="block stack">
       <h3>{{ store.products.find((p) => p.id === visit.product)?.name }} · {{ visitName }}</h3>
       <b>{{ time(visit.starts) }}</b>
+      <p>In-store demo · 30 minutes · {{ store.timeZone }}</p>
       <div class="row">
         <button class="soft" @click="open('Details', visit.product)">Reschedule</button>
         <button

@@ -100,7 +100,7 @@ function publish() {
       <h3 class="row"><CalendarDays /> {{ existing ? 'Reschedule' : 'Book' }} a {{ visitName }}</h3>
       <p v-if="existing">Current visit · {{ time(existing.starts) }}</p>
       <label
-        >Available times · local time<select v-model="slot" required>
+        >Available times · {{ store.timeZone }}<select v-model="slot" required>
           <option value="" disabled>
             {{ store.slots.length ? 'Choose a time' : 'No times available' }}
           </option>

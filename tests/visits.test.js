@@ -2,6 +2,24 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { database } from '../server/db.js'
 import { setupCommunity, book, schedule, review, reviews } from '../server/community.js'
+
+test('demo slots keep their store hours and time zone across the daylight saving boundary', (t) => {
+  const before = process.env.TZ
+  process.env.TZ = 'America/Toronto'
+  const db = database(':memory:')
+  t.after(() => {
+    db.close()
+    if (before === undefined) delete process.env.TZ
+    else process.env.TZ = before
+  })
+  setupCommunity(db)
+  const { slots, timeZone } = schedule(db, 'one', Date.parse('2026-03-06T17:00:00Z'))
+  assert.equal(timeZone, 'America/Toronto')
+  assert.equal(slots.length, 24)
+  assert.equal(slots[0], '2026-03-07T15:00:00.000Z')
+  assert.equal(slots[4], '2026-03-09T14:00:00.000Z')
+})
+
 test('one showroom slot per customer and product, safe rebooking, reviews by account', () => {
   const db = database(':memory:')
   setupCommunity(db)

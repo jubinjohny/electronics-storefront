@@ -18,6 +18,8 @@ export const currency = (cents) =>
   })
 export const time = (iso) =>
   new Date(iso).toLocaleString('en-CA', {
+    timeZone: store.timeZone,
+    timeZoneName: 'short',
     weekday: 'short',
     month: 'short',
     day: 'numeric',
