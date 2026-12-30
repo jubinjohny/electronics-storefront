@@ -86,7 +86,7 @@ function saveCount() {
 </script>
 <template>
   <section class="stack desk">
-    <div class="row spread">
+    <div class="desk-tools">
       <div class="row sections" aria-label="Staff tools" role="group">
         <button :aria-pressed="section === 'orders'" @click="changeSection('orders')">
           <PackageCheck /> Orders {{ store.desk.orders.length }}
@@ -295,14 +295,39 @@ function saveCount() {
 .desk {
   overflow-wrap: anywhere;
 }
+.desk-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.sections {
+  gap: 4px;
+}
 .sections button {
   display: inline-flex;
   gap: 0.4rem;
   min-height: 44px;
   align-items: center;
   color: var(--muted);
-  padding: 8px 12px;
+  padding: 8px;
   border-radius: 8px;
+}
+@media (max-width: 600px) {
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sections button {
+    justify-content: center;
+    font-size: 0.9rem;
+    padding: 6px;
+  }
+}
+@media (max-width: 365px) {
+  .sections svg {
+    display: none;
+  }
 }
 .sections button[aria-pressed='true'] {
   background: var(--ink);

@@ -141,6 +141,24 @@ textarea {
   min-height: 110px;
   resize: vertical;
 }
+/* Native menus on WebKit otherwise ignore the control height and padding. */
+select {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brand) 50%),
+    linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  background-position:
+    right 19px center,
+    right 13px center;
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+  }
+}
 label {
   font-size: 0.9rem;
   font-weight: 650;
