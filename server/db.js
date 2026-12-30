@@ -34,6 +34,13 @@ export function database(file) {
     CREATE TABLE IF NOT EXISTS password_resets (
       owner TEXT PRIMARY KEY REFERENCES users(id), token TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS guest_receipts (
+      receipt TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(id),
+      token TEXT NOT NULL UNIQUE, available INTEGER NOT NULL, expires INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS receipt_attempts (
+      owner TEXT PRIMARY KEY REFERENCES users(id), until INTEGER NOT NULL, attempts INTEGER NOT NULL
+    );
   `)
   const seed = db.prepare('INSERT OR IGNORE INTO stock VALUES(?,?)')
   for (const p of catalog.products) seed.run(p.id, p.stock)
@@ -108,6 +115,17 @@ export async function resetPassword(db, { handle, code, newPassword }) {
   })
 }
 
+// Explicitly leaving an active guest session revokes its optional receipt codes.
+// Routine garbage collection of naturally expired sessions must leave them usable.
+export function endSession(db, token) {
+  const now = Date.now()
+  const hash = digest(token)
+  db.prepare(
+    'DELETE FROM guest_receipts WHERE owner IN (SELECT owner FROM sessions WHERE token=? AND expires>?)',
+  ).run(hash, now)
+  db.prepare('DELETE FROM sessions WHERE token=? OR expires<=?').run(hash, now)
+}
+
 export async function signIn(db, action, data, token) {
   const handle = typeof data.handle === 'string' ? data.handle.trim() : ''
   const secret = data.password
@@ -160,7 +178,7 @@ export async function signIn(db, action, data, token) {
         401,
       )
     }
-    db.prepare('DELETE FROM sessions WHERE token=? OR expires<=?').run(digest(token), Date.now())
+    endSession(db, token)
     db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(
       digest(fresh),
       user.id,

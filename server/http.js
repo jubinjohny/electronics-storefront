@@ -4,7 +4,8 @@ import { desk, adjustStock, advanceOrder, attend, decideReturn } from './operati
 import { startReturn, withdrawReturn } from './returns.js'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { check, database, current, digest, products, resetPassword, signIn } from './db.js'
+import { atomic, check, database, current, endSession, products, resetPassword, signIn } from './db.js'
+import { claimReceipt, receiptCode } from './guest-receipts.js'
 import { setupOrders, expire, closeEndedGuests, history, place, cancel } from './orders.js'
 import { setupCommunity, reviews, review, schedule, book } from './community.js'
 import catalog from '../catalog.json' with { type: 'json' }
@@ -130,7 +131,7 @@ export function app(file, dev, origin) {
       }
       if (['guest', 'login', 'register', 'logout'].includes(action)) {
         if (action === 'logout') {
-          db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token))
+          atomic(db, () => endSession(db, token))
           token = ''
         } else token = await signIn(db, action, data, token)
         shopper = current(db, token)
@@ -149,7 +150,13 @@ export function app(file, dev, origin) {
       closeEndedGuests(db)
       expireVisits(db)
       let receipt
-      if (action === 'stock') adjustStock(db, shopper, data)
+      if (action === 'receipt-code') {
+        expire(db)
+        const { code } = receiptCode(db, shopper, data)
+        return send(200, { ...snapshot(), privateCode: code })
+      }
+      if (action === 'claim-receipt') claimReceipt(db, shopper, data)
+      else if (action === 'stock') adjustStock(db, shopper, data)
       else if (action === 'attendance') attend(db, shopper, data)
       else if (action === 'dispatch') advanceOrder(db, shopper, data)
       else if (action === 'return') startReturn(db, shopper, data)

@@ -73,6 +73,112 @@ async function dispatch(clerk, id) {
   await clerk('dispatch', { id, expected: 'Shipped', next: 'Delivered' })
 }
 
+async function member(session, handle) {
+  const call = await session()
+  await call('register', { handle, password: 'temporary-fixture' })
+  return call
+}
+
+test('only a saved private code recovers one fulfilled receipt after natural expiry and restart', async (t) => {
+  const { session, db, restart } = await fixture(t)
+  const clerk = await session('counter')
+  const guest = await session()
+  const { guestExpires } = (await guest()).user
+  const order = (await guest('orders', delivery)).receipt.id
+  const first = await guest('receipt-code', { order })
+  const { privateCode: code } = await guest('receipt-code', { order })
+  assert.notEqual(first.privateCode, code)
+  assert.match(code, /^[\w-]{43}$/)
+  assert.ok(!JSON.stringify(await guest()).includes(code))
+  assert.ok(!JSON.stringify(await clerk()).includes(code))
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM guest_receipts').all()).includes(code))
+  await clerk('claim-receipt', { code }, 403)
+  await guest('claim-receipt', { code }, 403)
+  await (await session())('receipt-code', { order }, 404)
+  await (await member(session, 'early'))('claim-receipt', { code }, 409)
+  await dispatch(clerk, order)
+  const request = { order, product: 1, qty: 1, reason: 'Damaged', revision: 0 }
+  const before = await guest('return', request)
+  const extra = (await guest('orders', { ...delivery, request: 'a-second-guest-order' })).receipt
+  await dispatch(clerk, extra.id)
+  await restart()
+  t.mock.method(Date, 'now', () => guestExpires)
+  assert.deepEqual((await guest()).orders, [])
+  const a = await member(session, 'recipient')
+  const b = await member(session, 'other')
+  await a('claim-receipt', { code: order }, 400)
+  await a('claim-receipt', { code: first.privateCode }, 400)
+  const result = await Promise.all([a, b].map((call) => call('claim-receipt', { code }, 'race')))
+  assert.deepEqual([...result].sort(), [200, 400])
+  const winner = result[0] === 200 ? a : b
+  const other = result[0] === 200 ? b : a
+  await restart()
+  const recovered = await winner()
+  assert.equal(recovered.orders.length, 1)
+  assert.equal(recovered.orders[0].id, order)
+  assert.deepEqual(recovered.orders[0].returns, before.orders[0].returns)
+  assert.equal(recovered.orders[0].claimExpiry, undefined)
+  assert.deepEqual((await other()).orders, [])
+  await other('claim-receipt', { code }, 400)
+  await other('return', { ...request, product: 2 }, 404)
+  await winner('withdraw-return', { id: recovered.orders[0].returns.records[0].id })
+  await winner('return', { ...request, revision: 1 })
+  assert.equal(db.prepare('SELECT count(*) AS n FROM guest_receipts').get().n, 0)
+})
+
+test('explicit session changes, cancellation and revocation discard codes', async (t) => {
+  const { session, db } = await fixture(t)
+  const credentials = { handle: 'recipient', password: 'temporary-fixture' }
+  await member(session, credentials.handle)
+  const clerk = await session('counter')
+  for (const action of ['logout', 'login', 'register', 'revoke', 'cancel']) {
+    const guest = await session()
+    const order = (await guest('orders', { ...delivery, items: [{ id: 1, qty: 1 }] })).receipt.id
+    if (action !== 'cancel') await dispatch(clerk, order)
+    await guest('receipt-code', { order })
+    if (action === 'revoke') await guest('receipt-code', { order, revoke: true })
+    else if (action === 'cancel') await guest('cancel', { id: order })
+    else if (action === 'register') await guest('register', { ...credentials, handle: 'upgraded' })
+    else await guest(action, credentials)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM guest_receipts').get().n, 0)
+  }
+})
+
+test('a code issued for a pickup recovers the receipt without restoring the collection code', async (t) => {
+  const { session } = await fixture(t)
+  const guest = await session()
+  const clerk = await session('counter')
+  const { receipt, user } = await guest('orders', { ...delivery, method: 'Pickup' })
+  const id = receipt.id
+  const { privateCode } = await guest('receipt-code', { order: id })
+  await clerk('dispatch', { id, expected: 'Reserved', next: 'Ready' })
+  const { code } = (await guest()).orders[0]
+  await clerk('dispatch', { id, expected: 'Ready', next: 'Picked up', code })
+  t.mock.method(Date, 'now', () => user.guestExpires)
+  const customer = await member(session, 'recipient')
+  const result = await customer('claim-receipt', { code: privateCode })
+  assert.equal(result.orders[0].status, 'Picked up')
+  assert.equal(result.orders[0].code, undefined)
+  assert.equal(result.orders[0].returns.closed, false)
+})
+
+test('claim attempts are limited per account across restarts and a code has a hard expiry', async (t) => {
+  const { session, restart } = await fixture(t)
+  const guest = await session()
+  const order = (await guest('orders', delivery)).receipt.id
+  const { privateCode: code, orders } = await guest('receipt-code', { order })
+  await dispatch(await session('counter'), order)
+  const expiry = orders[0].claimExpiry
+  t.mock.method(Date, 'now', () => expiry)
+  const customer = await member(session, 'recipient')
+  await customer('claim-receipt', { code }, 400)
+  for (let n = 0; n < 5; n++) await customer('claim-receipt', { code: 'invalid' }, 400)
+  await restart()
+  await customer('claim-receipt', { code }, 429)
+  const other = await member(session, 'other')
+  await other('claim-receipt', { code }, 400)
+})
+
 test('guest delivery does not extend access or allow a late claim after expiry', async (t) => {
   const { session, db } = await fixture(t)
   const clerk = await session('counter')

@@ -32,6 +32,7 @@ export function release(db, row, status) {
   for (const line of JSON.parse(row.lines)) restock.run(line.qty, line.id)
   row.status = status
   db.prepare('UPDATE orders SET status=? WHERE id=?').run(status, row.id)
+  db.prepare('DELETE FROM guest_receipts WHERE receipt=?').run(row.id)
 }
 
 export function expire(db, now = Date.now()) {
@@ -68,10 +69,14 @@ export function history(db, owner) {
     'SELECT state,changed,code FROM order_events WHERE order_id=? ORDER BY rowid',
   )
   return db
-    .prepare('SELECT * FROM orders WHERE owner=? ORDER BY rowid DESC')
+    .prepare(
+      `SELECT o.*,r.expires AS claimExpiry FROM orders o LEFT JOIN guest_receipts r
+       ON r.receipt=o.id AND r.owner=o.owner WHERE o.owner=? ORDER BY o.rowid DESC`,
+    )
     .all(owner)
     .map((row) => {
       const order = receipt(row)
+      if (row.claimExpiry) order.claimExpiry = row.claimExpiry
       const events = timeline.all(row.id)
       if (events.length) order.events = events.map(({ state, changed }) => ({ state, changed }))
       if (row.status === 'Ready') order.code = events.find((entry) => entry.state === 'Ready')?.code
