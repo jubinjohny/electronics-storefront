@@ -1,4 +1,5 @@
 <script setup>
+import CloseAccount from './CloseAccount.vue'
 import PasswordReset from './PasswordReset.vue'
 import { computed, ref } from 'vue'
 import {
@@ -78,6 +79,7 @@ function logout() {
       <button :disabled="busy" class="soft" @click="logout">
         {{ logoutLabel }}
       </button>
+      <CloseAccount v-if="store.user.handle && !store.desk" />
     </template>
     <PasswordReset v-if="recovering" v-model="handle" @back="recover(false)" />
     <form v-else-if="!store.user?.handle" class="stack" @submit.prevent="submit">

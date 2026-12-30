@@ -182,6 +182,14 @@ export async function identify(action, data = {}) {
   const transfer = !store.user?.handle && action !== 'logout'
   await request(action, data)
   if (before !== bucket()) changeAccount(before, transfer)
+  if (action === 'close-account') {
+    try {
+      localStorage.removeItem(before)
+      return true
+    } catch {
+      return false
+    }
+  }
 }
 export const lines = computed(() =>
   store.products.filter((p) => bag.cart[p.id]).map((p) => ({ ...p, qty: bag.cart[p.id] })),

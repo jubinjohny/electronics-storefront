@@ -358,3 +358,32 @@ for (const [role, customerView, clerkView] of [
     },
   )
 }
+
+test(engine + ' · a customer can close an unused demo account from a phone', async t => {
+  const { visit, errors } = await fixture(t)
+  const page = await visit(phone)
+  await signIn(page, 'retiring', true)
+  await button(page, 'Account').click()
+  const old = await page.evaluate(() => Object.keys(localStorage).find(key =>
+    key.includes(':v1:') && !key.endsWith(':visitor')))
+  assert.ok(old)
+  const summary = page.getByText('Close my account', { exact: true })
+  await summary.click()
+  const password = page.getByLabel('Current password')
+  const confirm = button(page, 'Permanently close account')
+  await password.fill('isolated-test-account')
+  assert.ok(await confirm.isDisabled())
+  await summary.click()
+  await password.waitFor({ state: 'hidden' })
+  await summary.click()
+  await page.waitForFunction(() => document.querySelector('details[open] input[type=password]')?.value === '')
+  await password.fill('isolated-test-account')
+  await page.getByLabel('I understand this cannot be undone.').check()
+  await fits(page)
+  await confirm.click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), old), null)
+  await page.reload()
+  await signIn(page, 'retiring', true)
+  assert.deepEqual(errors, [])
+})

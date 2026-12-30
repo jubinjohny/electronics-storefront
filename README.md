@@ -110,3 +110,9 @@ The checkout transaction validates the limits and inventory and calculates total
 The [older services](legacy/README.md) remain for reference. This app does not import their records automatically. Review historical data before any migration. Keep this local demo separate from real customer data and production systems.
 
 The illustrations are local SVGs. The browser bundle includes the [Vue and Lucide notices](public/NOTICE.txt).
+
+## Close a demo customer account
+
+Open **Account → Close my account**. Supply the current password and confirm permanent closure. Finish or cancel outstanding orders and visits first. Active returns and unused return rights also block closure. Staff accounts stay under operator control.
+
+The server removes the username, password verifier, reset codes, sessions and published reviews. Historical activity stays linked to a random internal identifier. Registering the same name creates a different account. Local selections are removed from the current browser when storage is available. Close other tabs and clear site data on other devices separately. Operators must manage backups, record retention and access requests before using real customer data.
