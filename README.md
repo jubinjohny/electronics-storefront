@@ -47,6 +47,19 @@ In **Inventory**, select **Adjust** and enter the new available quantity from 0 
 
 To remove staff access, run `node server/staff.js revoke counter`. Granting or revoking access ends that account’s current sessions. Keep access to the local database and terminal private. The code exchange is a simulated handoff and provides no independent identity verification.
 
+## Recover a local account
+
+1. Open **Account → Forgot password?** on the sign-in screen. If you are a guest, first choose **Already registered? Sign in**. Keep the guest session open until you decide whether to sign in.
+2. Ask the trusted operator of this local store for a recovery code. The operator must independently verify the account owner before issuing one. This demo has no automated identity check or email service.
+3. In a private terminal at the project root, the operator runs the command below with the same `STORE_DB` setting as the server and enters the username at the prompt.
+
+   ```sh
+   node server/recovery.js
+   ```
+
+4. Share the code privately with the verified owner. Keep it out of logs and screenshots. The code works once for that account and expires after 10 minutes. Issuing another code or changing staff access invalidates the earlier code. SQLite stores only a digest of the code.
+5. Enter the username and code, then choose and confirm a different password of 10–128 characters. Select **Reset password** and sign in again. Resetting ends every session for that account and preserves its records. Other accounts and the current guest session are unaffected.
+
 ## Data and scope
 
 `catalog.json` defines sample products, prices in cents, illustrations by product ID and starting quantities. On first use, the server initializes SQLite at `.data/store.sqlite`. Subsequent launches keep inventory, orders, reviews, visits and accounts. Passwords use a separate salt per account. Session cookies expire after seven days. Local browser storage keeps the cart, comparison and saved list per account on this device.
