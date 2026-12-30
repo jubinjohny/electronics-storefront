@@ -389,7 +389,27 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   const ready = await memberState()
   assert.equal(ready.desk, null)
   assert.equal(ready.orders[0].status, 'Ready')
-  await fill('.desk [inputmode=numeric]', ready.orders[0].code)
+  const operatorCookie = cookie
+  await click('[aria-label="Close"]')
+  cookie = memberCookie
+  window.dispatchEvent(new Event('focus'))
+  await until(() => one('[role=alert]'), 'Return to customer for collection code')
+  await click('[aria-label="Orders"]')
+  await click(button('Refresh orders'))
+  await until(
+    () => one('dialog [role=status]')?.textContent.includes('refreshed'),
+    'Receipt updated',
+  )
+  const code = one('.handoff strong').textContent
+  assert.equal(code, ready.orders[0].code)
+  await click('[aria-label="Close"]')
+  cookie = operatorCookie
+  window.dispatchEvent(new Event('focus'))
+  await until(() => one('[role=alert]'), 'Staff retrieve the prepared reservation')
+  await click('[aria-label="Account"]')
+  await click(button('Store operations'))
+  await fill('.desk select', 'Pickup')
+  await fill('.desk [inputmode=numeric]', code)
   await click(button('Confirm pickup'))
   await until(() => one('.desk .blank'), 'Customer handoff')
   const after = await memberState()

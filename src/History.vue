@@ -1,7 +1,16 @@
 <script setup>
 import { ref } from 'vue'
+import { RefreshCw } from '@lucide/vue'
 import { store, open, time, currency, busy, request, run, notify, visitName } from './shop.js'
 const confirm = ref('')
+function refresh() {
+  confirm.value = ''
+  run(async () => {
+    const owner = store.user?.id
+    await request('store')
+    if (owner === store.user?.id) notify('Orders refreshed')
+  })
+}
 function cancel(action, data) {
   run(async () => {
     const { receipt } = await request(action, data)
@@ -14,6 +23,9 @@ function cancel(action, data) {
 </script>
 <template>
   <section class="stack">
+    <button v-if="store.user" class="soft" :disabled="busy" @click="refresh">
+      <RefreshCw /> Refresh orders
+    </button>
     <template v-if="store.user && !store.user.handle">
       <p>Guest reservations and visits are cancelled when this session ends.</p>
       <button class="soft" @click="open('Account')">Create an account to keep guest history</button>
