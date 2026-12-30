@@ -37,7 +37,7 @@ test('changing staff access invalidates old sessions and never grants guest acce
 test('stock corrections are staff-only, logged and reject stale or invalid counts', (t) => {
   const db = fixture(t)
   const expected = products(db)[0].stock
-  const update = { product: 1, expected, available: expected + 1, reason: 'Received' }
+  const update = { product: 1, expected, revision: 0, available: expected + 1, reason: 'Received' }
   assert.throws(() => adjustStock(db, shopper, update), { status: 403 })
   for (const invalid of [
     { available: -1 },
@@ -57,6 +57,28 @@ test('stock corrections are staff-only, logged and reject stale or invalid count
 
 const order = { items: [{ id: 1, qty: 1 }], method: 'Pickup', request: 'reference-of-order' }
 const completed = 'Picked up'
+
+test('a hold and cancellation invalidate a pending recount even when the stock looks unchanged', (t) => {
+  const db = fixture(t)
+  const expected = products(db)[0].stock
+  const correction = {
+    product: 1,
+    expected,
+    revision: 0,
+    available: expected + 1,
+    reason: 'Recount',
+  }
+  const reservation = place(db, shopper.id, order)
+  cancel(db, shopper.id, reservation.id)
+  assert.equal(products(db)[0].stock, expected)
+  const revision = desk(db, operator).stockVersions[1]
+  assert.equal(revision, 2)
+  assert.throws(() => adjustStock(db, operator, correction), { status: 409 })
+  assert.equal(desk(db, operator).audit.length, 0)
+  adjustStock(db, operator, { ...correction, revision })
+  assert.equal(products(db)[0].stock, expected + 1)
+  assert.equal(desk(db, operator).stockVersions[1], revision + 1)
+})
 
 test('handoff requires another staff account, the right step and a customer-only code', (t) => {
   const db = fixture(t)

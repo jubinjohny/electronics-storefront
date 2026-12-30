@@ -61,7 +61,7 @@ Use two separate browser profiles pointed at this store. The customer and staff 
 
 In **Demos**, start a store demo during its scheduled 30-minute window. Select **Finish demo** and confirm when the session ends. Only one appointment can be in progress at a time. An appointment without a check-in becomes **Missed** when the window ends. Staff can also cancel a future appointment, releasing its time. The customer can refresh **Orders** to see the result. Demo stock is separate from devices for sale.
 
-In **Inventory**, select **Adjust** and enter the new available quantity from 0 to 999. Exclude active holds. Choose **Received** for additions, **Removed** for reductions or **Recount** for a correction. The change history records the staff member, reason, previous quantity and new count. A stale count must be reviewed before saving.
+In **Inventory**, select **Adjust** and enter the new available quantity from 0 to 999. Exclude active holds. Choose **Received** for additions, **Removed** for reductions or **Recount** for a correction. The change history records the staff member, reason, previous quantity and new count. If another reservation, cancellation or adjustment changes that item's inventory, select **Adjust** again and recount before saving. This applies even when availability returns to the original number.
 
 To remove staff access, run `node server/staff.js revoke counter`. Granting or revoking access ends that account’s current sessions. Keep access to the local database and terminal private. The code exchange is a simulated handoff and provides no independent identity verification.
 

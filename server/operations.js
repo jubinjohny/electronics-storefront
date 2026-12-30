@@ -59,17 +59,29 @@ export function desk(db, user, now = Date.now()) {
     JOIN users ON users.id=operator ORDER BY order_events.rowid DESC LIMIT 10`,
     )
     .all()
-  return { audit, orders, activity, visits: visitQueue(db, user.id, now) }
+  const stockVersions = Object.fromEntries(
+    db
+      .prepare('SELECT product,revision FROM stock_versions')
+      .all()
+      .map((row) => [row.product, row.revision]),
+  )
+  return { audit, orders, activity, visits: visitQueue(db, user.id, now), stockVersions }
 }
 
-export function adjustStock(db, user, { product, expected, available, reason }) {
+export function adjustStock(db, user, { product, expected, revision, available, reason }) {
   expire(db)
   atomic(db, () => {
     requireStaff(db, user)
     check(Number.isSafeInteger(product), 'Select an item.')
     const current = db.prepare('SELECT qty FROM stock WHERE id=?').get(product)
     check(current, 'Unknown item.', 404)
-    check(expected === current.qty, 'Stock changed. Review the new count before saving.', 409)
+    // A hold and its cancellation can restore the exact same count while a recount is open.
+    const version = db.prepare('SELECT revision FROM stock_versions WHERE product=?').get(product)
+    check(
+      expected === current.qty && revision === (version?.revision ?? 0),
+      'Stock changed. Review the new count before saving.',
+      409,
+    )
     check(
       Number.isSafeInteger(available) && available >= 0 && available <= 999,
       'Available stock must be a whole number from 0 to 999.',

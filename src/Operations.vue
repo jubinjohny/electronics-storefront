@@ -60,8 +60,20 @@ function attendance(visit, next) {
     notify(next === 'Completed' ? 'Demo finished' : next)
   })
 }
+function stockVersion(item) {
+  return store.desk.stockVersions[item.id] ?? 0
+}
+function stale(item) {
+  return edit.value.expected !== item.stock || edit.value.revision !== stockVersion(item)
+}
 function startEdit(item) {
-  edit.value = { product: item.id, available: item.stock, expected: item.stock, reason: 'Recount' }
+  edit.value = {
+    product: item.id,
+    available: item.stock,
+    expected: item.stock,
+    revision: stockVersion(item),
+    reason: 'Recount',
+  }
 }
 function saveCount() {
   run(async () => {
@@ -231,7 +243,7 @@ function saveCount() {
           </button>
         </div>
         <form v-if="edit?.product === item.id" class="stack" @submit.prevent="saveCount">
-          <p v-if="edit.expected !== item.stock" class="error">
+          <p v-if="stale(item)" class="error">
             Stock changed. Choose Adjust again to start from the current count.
           </p>
           <label
@@ -256,7 +268,7 @@ function saveCount() {
           <div class="row">
             <button
               class="action"
-              :disabled="busy || edit.expected !== item.stock || edit.available === item.stock"
+              :disabled="busy || stale(item) || edit.available === item.stock"
             >
               Save count
             </button>

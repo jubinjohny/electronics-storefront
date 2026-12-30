@@ -15,6 +15,14 @@ export function database(file) {
     PRAGMA busy_timeout=3000;
     PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS stock (id INTEGER PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty >= 0));
+    CREATE TABLE IF NOT EXISTS stock_versions (
+      product INTEGER PRIMARY KEY REFERENCES stock(id), revision INTEGER NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS track_stock_change AFTER UPDATE OF qty ON stock
+    WHEN NEW.qty <> OLD.qty BEGIN
+      INSERT INTO stock_versions(product,revision) VALUES(NEW.id,1)
+      ON CONFLICT(product) DO UPDATE SET revision=revision+1;
+    END;
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, handle TEXT UNIQUE COLLATE NOCASE, salt TEXT, verifier BLOB);
     CREATE TABLE IF NOT EXISTS staff (owner TEXT PRIMARY KEY REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS stock_log (
