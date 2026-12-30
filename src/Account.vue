@@ -1,6 +1,18 @@
 <script setup>
+import PasswordReset from './PasswordReset.vue'
 import { computed, ref } from 'vue'
-import { store, bag, open, identify, busy, notify, run, panel, checkoutSignIn } from './shop.js'
+import {
+  problem,
+  store,
+  bag,
+  open,
+  identify,
+  busy,
+  notify,
+  run,
+  panel,
+  checkoutSignIn,
+} from './shop.js'
 const create = ref(!!store.user && !store.user.handle),
   handle = ref(''),
   password = ref(''),
@@ -11,6 +23,12 @@ const guestHolds = computed(
     (store.mine.length ||
       store.orders.some((order) => ['Reserved', 'Ready'].includes(order.status))),
 )
+const recovering = ref(false)
+function recover(active) {
+  problem.value = ''
+  password.value = ''
+  recovering.value = active
+}
 function submit() {
   run(async () => {
     await identify(create.value ? 'register' : 'login', {
@@ -35,7 +53,7 @@ function logout() {
 </script>
 <template>
   <section class="stack">
-    <template v-if="store.user">
+    <template v-if="store.user && !recovering">
       <button v-if="store.desk" class="soft" @click="open('Store operations')">
         Store operations
       </button>
@@ -55,7 +73,8 @@ function logout() {
         }}
       </button>
     </template>
-    <form v-if="!store.user?.handle" class="stack" @submit.prevent="submit">
+    <PasswordReset v-if="recovering" v-model="handle" @back="recover(false)" />
+    <form v-else-if="!store.user?.handle" class="stack" @submit.prevent="submit">
       <h3>{{ create ? 'Create a local account' : 'Sign in' }}</h3>
       <p v-if="store.user && create">
         Your new account keeps this guest session’s reservations, visits and cart.
@@ -84,6 +103,9 @@ function logout() {
         <input type="checkbox" required /> Cancel unshipped holds and upcoming visits when I sign in
       </label>
       <button class="action" :disabled="busy">{{ create ? 'Create account' : 'Sign in' }}</button>
+      <button type="button" v-if="!create" class="text" :disabled="busy" @click="recover(true)">
+        Forgot password?
+      </button>
       <button type="button" class="text" @click="create = !create">
         {{ create ? 'Already registered? Sign in' : 'Create an account' }}
       </button>

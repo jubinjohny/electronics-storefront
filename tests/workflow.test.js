@@ -380,6 +380,37 @@ test('compiled client, real HTTP and SQLite complete the shopper journey', async
   await click('[aria-label="Account"]')
   await fill('[autocomplete=username]', employee.handle)
   await fill('input[type=password]', employee.password)
+  await click(button('Forgot password?'))
+  assert.equal(one('[autocomplete=username]').value, employee.handle)
+  assert.equal(one('[autocomplete=new-password]').value, '')
+  await click(button('Back to sign in'))
+  assert.equal(one('[autocomplete=current-password]').value, '')
+  await click(button('Forgot password?'))
+  const recovery = fileURLToPath(new URL('../server/recovery.js', import.meta.url))
+  const secret = execFileSync(process.execPath, [recovery], {
+    input: employee.handle + '\n',
+    encoding: 'utf8',
+    env: { ...process.env, STORE_DB: file },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim()
+  const replacement = 'updated-test-password'
+  await fill('[autocomplete=one-time-code]', secret)
+  await fill('[autocomplete=new-password]', replacement)
+  await fill('dialog form label:last-of-type input', 'wrong-confirmation')
+  await click(button('Reset password'))
+  assert.match(one('dialog [role=alert]').textContent, /must match/)
+  await fill('dialog form label:last-of-type input', replacement)
+  await click(button('Reset password'))
+  await until(() => button('Sign in'), 'Account recovery')
+  assert.match(one('dialog [role=status]').textContent, /Password reset/)
+  assert.equal(one('[autocomplete=current-password]').value, '')
+  assert.equal(one('[autocomplete=username]').value, employee.handle)
+  assert.equal((await (await fetch('/api/store')).json()).user, null)
+  for (let n = 0; n < localStorage.length; n++) {
+    const saved = localStorage.getItem(localStorage.key(n))
+    assert.ok(!saved.includes(secret) && !saved.includes(replacement))
+  }
+  await fill('input[type=password]', replacement)
   await click(button('Sign in'))
   await until(() => !one('dialog').open, 'Staff sign-in')
   await click('[aria-label="Account"]')

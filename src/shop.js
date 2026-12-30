@@ -59,6 +59,7 @@ export async function request(path, data) {
   )
   const state = await res.json()
   if (!res.ok) throw Object.assign(new Error(state.error), { status: res.status })
+  if (path === 'reset') return state
   const previous = bucket()
   Object.assign(store, state)
   if (path === 'store' && !initialized) {
