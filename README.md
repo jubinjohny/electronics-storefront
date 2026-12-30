@@ -34,7 +34,7 @@ Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback 
 
 Run `npm run test:browser` with Playwright WebKit installed (`npx playwright install webkit` if missing). Set `STORE_BROWSER=firefox` or `STORE_BROWSER=chromium` to use another installed Playwright engine, or `STORE_BROWSER=chrome` to use installed Google Chrome.
 
-Each run builds the web app and opens independent customer and staff browser contexts against temporary loopback servers. The tests switch the phone and desktop roles, check home and dialog navigation, create and change an appointment, cancel it, place a reservation, reload the receipt and complete a two-unit pickup with a collection code. These browser viewport checks do not cover physical devices.
+Each run builds the web app and opens independent customer and staff browser contexts against temporary loopback servers. The tests switch the phone and desktop roles, check home and dialog navigation, create and change an appointment, cancel it, place a reservation, reload the receipt and complete a two-unit pickup with a collection code. A guest also reserves a delivery and registers after dispatch. The shopper signs in from a fresh browser context, verifies the receipt and tracking reference and returns a damaged item for inspection. These browser viewport checks do not cover physical devices.
 
 ## Try the main workflows
 

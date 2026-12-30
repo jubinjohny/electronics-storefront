@@ -37,12 +37,144 @@ async function fits(page) {
 async function signIn(page, username, register) {
   await button(page, 'Account').click()
   if (register) await button(page, 'Create an account').click()
+  await submitAccount(page, username, register)
+}
+
+async function submitAccount(page, username, register) {
   await page.locator('[autocomplete=username]').fill(username)
   await page.locator('input[type=password]').fill('isolated-test-account')
   await fits(page)
   await button(page, register ? 'Create account' : 'Sign in').click()
   await page.locator('dialog').waitFor({ state: 'hidden' })
 }
+
+async function fixture(t) {
+  const folder = mkdtempSync(join(tmpdir(), 'shop-browser-'))
+  const file = join(folder, 'test.sqlite')
+  const server = app(file).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve))
+    rmSync(folder, { recursive: true, force: true })
+  })
+  const browser =
+    engine === 'chrome'
+      ? await chromium.launch({ channel: 'chrome' })
+      : await { chromium, firefox, webkit }[engine].launch()
+  t.after(() => browser.close())
+  const errors = []
+  async function visit(viewport) {
+    const page = await browser.newPage({
+      viewport,
+      timezoneId: 'America/Vancouver',
+      hasTouch: viewport === phone,
+      isMobile: engine !== 'firefox' && viewport === phone,
+    })
+    page.setDefaultTimeout(6000)
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('response', (res) => {
+      if (res.status() >= 400) errors.push(res.status() + ' ' + res.url())
+    })
+    const loaded = page.waitForResponse(base + '/api/store')
+    await page.goto(base)
+    await loaded
+    await fits(page)
+    return page
+  }
+
+  async function openDesk(clerk) {
+    await signIn(clerk, 'operator', true)
+    const db = database(file)
+    try {
+      setStaff(db, 'grant', 'operator')
+    } finally {
+      db.close()
+    }
+    await clerk.reload()
+    await signIn(clerk, 'operator', false)
+    await button(clerk, 'Account').click()
+    await button(clerk, 'Store operations').click()
+  }
+  return { visit, openDesk, errors }
+}
+
+test(
+  engine + ' · guest delivery survives registration and a fresh sign-in through return inspection',
+  { timeout: 90000 },
+  async (t) => {
+    const { visit, openDesk, errors } = await fixture(t)
+    const guest = await visit(phone)
+    await guest.locator('.price button').first().click()
+    await guest.getByLabel('Handoff').selectOption('Delivery')
+    await guest.getByText(/Guest access lasts seven days/).waitFor()
+    await button(guest, 'Confirm as guest').click()
+    await guest.getByText('Reserved · Delivery', { exact: true }).waitFor()
+    await guest.getByText(/Guest access ends/).waitFor()
+    const receipt = await guest.locator('dialog article strong').first().innerText()
+    assert.match(receipt, /^#[a-f0-9]{8}$/)
+
+    const clerk = await visit(desktop)
+    await openDesk(clerk)
+    await clerk.getByText(receipt + ' · Guest', { exact: true }).waitFor()
+    await button(clerk, 'Ship order').click()
+    await button(clerk, 'Confirm dispatch').click()
+    await button(clerk, 'Mark delivered').waitFor()
+    await button(guest, 'Refresh orders').click()
+    await guest.getByText('Shipped · Delivery', { exact: true }).waitFor()
+    const tracking = await guest.getByText(/^Simulated tracking/).innerText()
+    assert.match(tracking, /SIM-/)
+    assert.equal(await button(guest, 'Cancel reservation').count(), 0)
+    await fits(guest)
+
+    // A shipped order has no cancellable hold, but ending this session loses return access.
+    await button(guest, 'Create an account to keep guest history').click()
+    await button(guest, 'End guest session').click()
+    await button(guest, 'Lose guest history and end session').waitFor()
+    await button(guest, 'Already registered? Sign in').click()
+    const consent = guest.getByRole('checkbox', { name: /guest history and returns/ })
+    assert.ok(await consent.evaluate((input) => input.required && !input.checked))
+    await button(guest, 'Create an account').click()
+    await submitAccount(guest, 'recipient', true)
+    await guest.close()
+
+    await button(clerk, 'Refresh staff queue').click()
+    await clerk.getByText(receipt + ' · recipient', { exact: true }).waitFor()
+    await button(clerk, 'Mark delivered').click()
+    await button(clerk, 'Confirm delivery').click()
+    await clerk.getByText('No open orders in this queue.').waitFor()
+
+    const member = await visit(phone)
+    await button(member, 'Orders').click()
+    await member.getByText('No reservations yet').waitFor()
+    await button(member, 'Close').click()
+    await signIn(member, 'recipient', false)
+    await button(member, 'Orders').click()
+    await member.getByText(receipt, { exact: true }).waitFor()
+    await member.getByText(tracking, { exact: true }).waitFor()
+    await member.getByText('Delivered · Delivery', { exact: true }).waitFor()
+    assert.equal(await member.getByText(/Guest access ends/).count(), 0)
+    await button(member, 'Start a return').click()
+    await member.getByLabel('Reason for return').selectOption('Damaged')
+    await button(member, 'Request return').click()
+    await member.getByText('Awaiting drop-off', { exact: true }).waitFor()
+    await button(clerk, 'Refresh staff queue').click()
+    await button(clerk, 'Returns 1').click()
+    await clerk.getByText('Order ' + receipt, { exact: false }).waitFor()
+    await button(clerk, 'Review return').click()
+    assert.equal(await clerk.locator('option[value="Restocked"]').count(), 0)
+    await clerk.getByLabel('Inspection outcome').selectOption('Inspection')
+    await button(clerk, 'Confirm outcome').click()
+    await clerk.getByText('No returns waiting for review.').waitFor()
+    await button(member, 'Refresh orders').click()
+    await member.getByText('Received · set aside for inspection', { exact: true }).waitFor()
+    assert.equal(await button(member, 'Start a return').count(), 0)
+    await fits(member)
+    assert.deepEqual(errors, [])
+    await member.close()
+    await clerk.close()
+  },
+)
 
 for (const [role, customerView, clerkView] of [
   ['phone', phone, desktop],
@@ -52,40 +184,7 @@ for (const [role, customerView, clerkView] of [
     engine + ' · ' + role + ' customer and independent clerk complete a reservation',
     { timeout: 90000 },
     async (t) => {
-      const folder = mkdtempSync(join(tmpdir(), 'shop-browser-'))
-      const file = join(folder, 'test.sqlite')
-      const server = app(file).listen(0, '127.0.0.1')
-      await once(server, 'listening')
-      const base = 'http://127.0.0.1:' + server.address().port
-      t.after(async () => {
-        await new Promise((resolve) => server.close(resolve))
-        rmSync(folder, { recursive: true, force: true })
-      })
-      const browser =
-        engine === 'chrome'
-          ? await chromium.launch({ channel: 'chrome' })
-          : await { chromium, firefox, webkit }[engine].launch()
-      t.after(() => browser.close())
-      const errors = []
-      async function visit(viewport) {
-        const page = await browser.newPage({
-          viewport,
-          timezoneId: 'America/Vancouver',
-          hasTouch: viewport === phone,
-          isMobile: engine !== 'firefox' && viewport === phone,
-        })
-        page.setDefaultTimeout(6000)
-        page.on('pageerror', (error) => errors.push(error.message))
-        page.on('response', (res) => {
-          if (res.status() >= 400) errors.push(res.status() + ' ' + res.url())
-        })
-        const loaded = page.waitForResponse(base + '/api/store')
-        await page.goto(base)
-        await loaded
-        await fits(page)
-        return page
-      }
-
+      const { visit, openDesk, errors } = await fixture(t)
       const customer = await visit(customerView)
       const search = customer.getByRole('searchbox')
       await search.fill('absent product')
@@ -133,17 +232,7 @@ for (const [role, customerView, clerkView] of [
       await customer.getByText('Reserved · Pickup', { exact: true }).waitFor()
 
       const clerk = await visit(clerkView)
-      await signIn(clerk, 'operator', true)
-      const db = database(file)
-      try {
-        setStaff(db, 'grant', 'operator')
-      } finally {
-        db.close()
-      }
-      await clerk.reload()
-      await signIn(clerk, 'operator', false)
-      await button(clerk, 'Account').click()
-      await button(clerk, 'Store operations').click()
+      await openDesk(clerk)
       await button(clerk, 'Ready for pickup').click()
       await clerk.getByLabel('Customer’s collection code').waitFor()
       await fits(clerk)

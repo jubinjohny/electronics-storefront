@@ -73,6 +73,32 @@ async function dispatch(clerk, id) {
   await clerk('dispatch', { id, expected: 'Shipped', next: 'Delivered' })
 }
 
+test('guest delivery does not extend access or allow a late claim after expiry', async (t) => {
+  const { session, db } = await fixture(t)
+  const clerk = await session('counter')
+  const guest = await session()
+  const { id, guestExpires } = (await guest()).user
+  const order = (await guest('orders', delivery)).receipt.id
+  await dispatch(clerk, order)
+  const delivered = await guest()
+  assert.ok(Number.isSafeInteger(guestExpires) && guestExpires > Date.now())
+  assert.equal(delivered.user.guestExpires, guestExpires)
+  assert.ok(Date.parse(delivered.orders[0].returns.until) > guestExpires)
+
+  // An expired cookie and the original owner ID cannot recover the order.
+  db.prepare('UPDATE sessions SET expires=? WHERE owner=?').run(Date.now(), id)
+  const credentials = { handle: 'late-claim', password: 'temporary-fixture' }
+  await guest('register', credentials, 412)
+  await guest('return', { order, product: 1, qty: 1, reason: 'Damaged', revision: 0 }, 412)
+  const expired = await guest()
+  assert.equal(expired.user, null)
+  assert.deepEqual(expired.orders, [])
+  const fresh = await guest('register', credentials)
+  assert.notEqual(fresh.user.id, id)
+  assert.deepEqual(fresh.orders, [])
+  await guest('return', { order, product: 1, qty: 1, reason: 'Damaged', revision: 0 }, 404)
+})
+
 test('guest can return a partial delivery, withdraw, and recover the remaining quantity after restart', async (t) => {
   const { session, restart } = await fixture(t)
   const clerk = await session('counter')
