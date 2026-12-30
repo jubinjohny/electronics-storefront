@@ -14,6 +14,7 @@ export function database(file) {
   db.exec(`
     PRAGMA busy_timeout=3000;
     PRAGMA foreign_keys=ON;
+    PRAGMA secure_delete=ON;
     CREATE TABLE IF NOT EXISTS stock (id INTEGER PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty >= 0));
     CREATE TABLE IF NOT EXISTS stock_versions (
       product INTEGER PRIMARY KEY REFERENCES stock(id), revision INTEGER NOT NULL

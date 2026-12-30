@@ -1,4 +1,5 @@
 import { expireVisits, visitHistory } from './attendance.js'
+import { closeCustomer } from './close-account.js'
 import { createServer } from 'node:http'
 import { desk, adjustStock, advanceOrder, attend, decideReturn } from './operations.js'
 import { startReturn, withdrawReturn } from './returns.js'
@@ -129,8 +130,11 @@ export function app(file, dev, origin) {
         await resetPassword(db, data)
         return send(200, { ok: true })
       }
-      if (['guest', 'login', 'register', 'logout'].includes(action)) {
-        if (action === 'logout') {
+      if (['guest', 'login', 'register', 'logout', 'close-account'].includes(action)) {
+        if (action === 'close-account') {
+          await closeCustomer(db, token, data)
+          token = ''
+        } else if (action === 'logout') {
           atomic(db, () => endSession(db, token))
           token = ''
         } else token = await signIn(db, action, data, token)
