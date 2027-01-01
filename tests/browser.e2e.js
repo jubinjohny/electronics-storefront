@@ -364,6 +364,57 @@ for (const [role, customerView, clerkView] of [
   )
 }
 
+test(
+  engine + ' · comparison and delivery cart survive rotation and changes in screen width',
+  { timeout: 90000 },
+  async (t) => {
+    const { visit, errors } = await fixture(t)
+    const page = await visit(phone)
+    const sizes = [
+      [320, 568],
+      [568, 320],
+      [768, 1024],
+      [1024, 768],
+      [884, 1104],
+      [1104, 884],
+      [320, 568],
+    ]
+    const choices = page.locator('.card .compare input')
+    await choices.nth(0).check()
+    await choices.nth(1).check()
+    await button(page, 'Compare 2 / 3').click()
+    const columns = page.locator('dialog thead button')
+    await columns.nth(1).waitFor()
+    const models = await columns.allTextContents()
+    assert.equal(models.length, 2)
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      await fits(page)
+      assert.deepEqual(await columns.allTextContents(), models)
+      await columns.last().click({ trial: true })
+    }
+    await page.keyboard.press('Escape')
+    await button(page, 'Clear comparison').click()
+
+    await page.locator('.price button').first().click()
+    const handoff = page.getByLabel('Handoff')
+    await handoff.selectOption('Delivery')
+    await page.locator('[aria-label^=Increase]').click()
+    const submit = button(page, 'Confirm as guest')
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      await fits(page)
+      assert.equal(await handoff.inputValue(), 'Delivery')
+      assert.equal(await page.locator('dialog .line strong').innerText(), '2')
+      await submit.click({ trial: true })
+    }
+    await submit.click()
+    await page.getByText('Reserved · Delivery', { exact: true }).waitFor()
+    assert.equal(await button(page, 'Cancel reservation').count(), 1)
+    assert.deepEqual(errors, [])
+  },
+)
+
 test(engine + ' · a customer can close an unused demo account from a phone', async t => {
   const { visit, errors } = await fixture(t)
   const page = await visit(phone)
