@@ -2,6 +2,14 @@
 
 Device Catalog is an independent shopping demo. It has no retail or manufacturer affiliation. Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
 
+## Compare phones and prepare a pickup order
+
+**Desktop and mobile browsers**
+
+[Watch the narrated walkthrough (2:28)](docs/walkthrough/guide.mp4) · [Commands and steps](docs/walkthrough/README.md) · [Transcript](docs/walkthrough/transcript.md) · [Workflows and device checks](docs/WORKFLOWS.md)
+
+Start at the beginning to run the project from source. If the app is already open, jump to **0:26**. At **1:40**, the video switches to a silent reference for guests, returns and recovery. If playback is unavailable, download the MP4 and open it locally. English captions are included in the video and [available separately](docs/walkthrough/captions.vtt).
+
 ## First visit
 
 1. Open the running site in a browser. Pick **Compare** on two phones, choose **Compare 2 / 3** and select the picture of a phone. Pick a store demo time and confirm it. **Orders** lets you change or cancel the visit.
