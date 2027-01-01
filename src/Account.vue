@@ -15,8 +15,10 @@ import {
   time,
   checkoutSignIn,
 } from './shop.js'
-const create = ref(!!store.user && !store.user.handle),
-  handle = ref(''),
+const mode = ref(store.user && !store.user.handle ? 'register' : 'login')
+const create = computed(() => mode.value === 'register')
+const recovering = computed(() => mode.value === 'reset')
+const handle = ref(''),
   password = ref(''),
   confirmEnd = ref(false)
 const guestHolds = computed(
@@ -33,11 +35,10 @@ const logoutLabel = computed(() => {
   if (!confirmEnd.value || !guestHistory.value) return 'End guest session'
   return guestHolds.value ? 'Cancel holds and end session' : 'Lose guest history and end session'
 })
-const recovering = ref(false)
-function recover(active) {
+function changeForm(next) {
   problem.value = ''
   password.value = ''
-  recovering.value = active
+  mode.value = next
 }
 function submit() {
   run(async () => {
@@ -81,7 +82,7 @@ function logout() {
       </button>
       <CloseAccount v-if="store.user.handle && !store.desk" />
     </template>
-    <PasswordReset v-if="recovering" v-model="handle" @back="recover(false)" />
+    <PasswordReset v-if="recovering" v-model="handle" @back="changeForm('login')" />
     <form v-else-if="!store.user?.handle" class="stack" @submit.prevent="submit">
       <h3>{{ create ? 'Create a local account' : 'Sign in' }}</h3>
       <p v-if="store.user && create">
@@ -100,6 +101,7 @@ function logout() {
       /></label>
       <label
         >Password · 10 or more characters<input
+          :key="mode"
           v-model="password"
           :autocomplete="create ? 'new-password' : 'current-password'"
           type="password"
@@ -115,10 +117,15 @@ function logout() {
         </span>
       </label>
       <button class="action" :disabled="busy">{{ create ? 'Create account' : 'Sign in' }}</button>
-      <button type="button" v-if="!create" class="text" :disabled="busy" @click="recover(true)">
+      <button type="button" v-if="!create" class="text" :disabled="busy" @click="changeForm('reset')">
         Forgot password?
       </button>
-      <button type="button" class="text" @click="create = !create">
+      <button
+        type="button"
+        class="text"
+        :disabled="busy"
+        @click="changeForm(create ? 'login' : 'register')"
+      >
         {{ create ? 'Already registered? Sign in' : 'Create an account' }}
       </button>
     </form>
