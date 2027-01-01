@@ -6,7 +6,7 @@ Device Catalog is an independent shopping demo. It has no retail or manufacturer
 
 **Desktop and mobile browsers**
 
-[Watch the narrated walkthrough (2:28)](docs/walkthrough/guide.mp4) · [Commands and steps](docs/walkthrough/README.md) · [Transcript](docs/walkthrough/transcript.md) · [Workflows and device checks](docs/WORKFLOWS.md)
+[Watch the narrated walkthrough (2:28)](docs/walkthrough/guide.mp4) · [Try one easy task](docs/walkthrough/README.md#try-this-first) · [Setup and steps](docs/walkthrough/README.md#what-you-need) · [Transcript](docs/walkthrough/transcript.md) · [Workflows and device checks](docs/WORKFLOWS.md)
 
 Start at the beginning to run the project from source. If the app is already open, jump to **0:26**. At **1:40**, the video switches to a silent reference for guests, returns and recovery. If playback is unavailable, download the MP4 and open it locally. English captions are included in the video and [available separately](docs/walkthrough/captions.vtt).
 

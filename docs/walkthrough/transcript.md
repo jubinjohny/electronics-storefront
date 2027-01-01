@@ -48,11 +48,11 @@ These last chapters have no narration. Pause any screen to follow the steps.
 
 ## 01:40 · Skip registration
 
-Guest · Select Confirm as guest. Guest access lasts seven days. Register from the same guest session before it expires to retain its history.
+Guest · Choose Confirm as guest. Guest access lasts seven days. To keep your history, register in the same browser before it ends.
 
 ## 01:52 · Keep a receipt
 
-Guest · In Orders, choose Keep this receipt after guest access ends. Create a 30-day receipt code and keep it private. Follow the recovery steps in the guide.
+Guest · Before guest access ends, save a private receipt code in Orders. After access ends and you get your item, use the code within its 30 days.
 
 ## 02:04 · Start a return
 

@@ -1,5 +1,7 @@
 # Device Catalog walkthrough
 
+[Start with one easy task](walkthrough/README.md#try-this-first) · [Follow the video step by step](walkthrough/README.md)
+
 Use [Start](../README.md#start) to run the demo, then open [the catalog](http://127.0.0.1:4182/). Use fictional accounts. All shopping, shipments and store visits are simulated. No payment, address or real appointment is required.
 
 ## Choose a role
