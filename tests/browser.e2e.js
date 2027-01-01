@@ -54,15 +54,20 @@ async function fixture(t) {
   const server = app(file).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port
+  let browser
   t.after(async () => {
-    await new Promise((resolve) => server.close(resolve))
-    rmSync(folder, { recursive: true, force: true })
+    try {
+      // A browser can hold idle connections open while the HTTP server drains.
+      await browser?.close()
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
-  const browser =
+  browser =
     engine === 'chrome'
       ? await chromium.launch({ channel: 'chrome' })
       : await { chromium, firefox, webkit }[engine].launch()
-  t.after(() => browser.close())
   const errors = []
   async function visit(viewport) {
     const page = await browser.newPage({
