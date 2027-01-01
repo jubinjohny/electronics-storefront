@@ -2,28 +2,32 @@
 
 Device Catalog is an independent shopping demo. It has no retail or manufacturer affiliation. Explore five fictional phones and laptops and compare up to three at once. You can save favorites on this browser, leave a review with a local account, book a store demo, or reserve items for pickup or delivery. The checkout and visits are simulations. No payments, shipments or external bookings occur.
 
-## Host the demonstration behind HTTPS
+## First visit
 
-The default is local only. To serve a built demo from a dedicated HTTPS origin, place a trusted TLS reverse proxy on the same machine. Route the entire site including `/api/` to the loopback listener and preserve the browser's `Host` and `Origin` headers. Redirect plain HTTP at the proxy. Disable response caching for `/api/` and apply registration, sign-in and write rate limits there. Keep the database in a private persistent directory outside the web root. Start a single instance with a dedicated database and port.
-
-```sh
-npm ci
-npm run build
-STORE_ORIGIN=https://devices.example STORE_DB="$HOME/.local/share/electronics-storefront/store.sqlite" npm run serve
-```
-
-Replace the example with the exact HTTPS origin including any nonstandard port, without a path or trailing slash. Supply the same `STORE_DB` to staff and recovery commands. Serving this mode directly over HTTP will prevent sign-in. The server requires matching hosts and same-origin writes, uses secure host-only session cookies and rejects development middleware. Keep this fictional demo separate from real customer records and transactions.
+1. Open the running site in a browser. Pick **Compare** on two phones, choose **Compare 2 / 3** and select the picture of a phone. Pick a store demo time and confirm it. **Orders** lets you change or cancel the visit.
+2. Select **Add to cart**, check the count and choose pickup or delivery. Guests can reserve without creating an account. Use **Account** to register with fictional credentials if you want to keep your history or write a review.
+3. Use a separate profile for the [staff walkthrough](#pickup-delivery-and-store-demos). Staff can prepare an order, confirm collection, receive returns and manage stock. Use **Refresh staff queue** to see an order placed in the other window.
 
 ## Start
 
-Install Node.js 24 or later and npm. From the project root run
+Use [Node.js](https://nodejs.org/en/download) 24 or later with npm and a browser with JavaScript enabled. Node includes the SQLite engine. The install below provides Vue, Vite and all test tools except the browser binaries. You can run the local demo without an API key, a separate database server or an environment file.
+
+With repository access, select **Code → Download ZIP** on GitHub and extract the archive, or clone the repository with Git. Open a terminal in the directory containing `package.json`. The first install needs a connection to the npm registry.
 
 ```sh
+node --version
+npm --version
 npm ci
 npm start
 ```
 
-Open [the local shop](http://127.0.0.1:4182/). The server binds to the loopback interface. Set `PORT` before starting to use another port. Keep the hostname and port consistent for browser storage.
+Open [Device Catalog](http://127.0.0.1:4182/) on the same computer. You should see five items and prices in Canadian dollars. Keep the terminal running. Press Ctrl+C to stop and use `npm start` to restart. Opening `index.html` directly skips the server and its API.
+
+A fresh checkout seeds a new `.data/store.sqlite` from the fictional catalogue. To keep existing accounts, bookings and inventory, stop the server and back up the database privately before removing an older checkout. If you set `STORE_DB`, back up that file instead. Keep the same browser profile, hostname and port to reuse browser preferences. Git does not save those preferences or the database.
+
+If the port is busy, start with `PORT=4192 npm start` on macOS or Linux. In PowerShell set `$env:PORT = '4192'` before `npm start`. Open the address printed by the server.
+
+### Development and tests
 
 - `npm run dev` watches the server and runs the Vue client through Vite with hot reload.
 - `npm run build` builds the browser app into `dist/`. Run `npm run serve` to serve that build.
@@ -116,3 +120,15 @@ The illustrations are local SVGs. The browser bundle includes the [Vue and Lucid
 Open **Account → Close my account**. Supply the current password and confirm permanent closure. Finish or cancel outstanding orders and visits first. Active returns and unused return rights also block closure. Staff accounts stay under operator control.
 
 The server removes the username, password verifier, reset codes, sessions and published reviews. Historical activity stays linked to a random internal identifier. Registering the same name creates a different account. Local selections are removed from the current browser when storage is available. Close other tabs and clear site data on other devices separately. Operators must manage backups, record retention and access requests before using real customer data.
+
+## Host the demonstration behind HTTPS
+
+The default is local only. To serve a built demo from a dedicated HTTPS origin, place a trusted TLS reverse proxy on the same machine. Route the entire site including `/api/` to the loopback listener and preserve the browser's `Host` and `Origin` headers. Redirect plain HTTP at the proxy. Disable response caching for `/api/` and apply registration, sign-in and write rate limits there. Keep the database in a private persistent directory outside the web root. Start a single instance with a dedicated database and port.
+
+```sh
+npm ci
+npm run build
+STORE_ORIGIN=https://devices.example STORE_DB="$HOME/.local/share/electronics-storefront/store.sqlite" npm run serve
+```
+
+Replace the example with the exact HTTPS origin including any nonstandard port, without a path or trailing slash. Supply the same `STORE_DB` to staff and recovery commands. Serving this mode directly over HTTP will prevent sign-in. The server requires matching hosts and same-origin writes, uses secure host-only session cookies and rejects development middleware. Keep this fictional demo separate from real customer records and transactions.
