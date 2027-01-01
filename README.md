@@ -6,9 +6,11 @@ Device Catalog is an independent shopping demo. It has no retail or manufacturer
 
 **Desktop and mobile browsers**
 
-[Watch the narrated walkthrough (2:28)](docs/walkthrough/guide.mp4) · [Try one easy task](docs/walkthrough/README.md#try-this-first) · [Setup and steps](docs/walkthrough/README.md#what-you-need) · [Transcript](docs/walkthrough/transcript.md) · [Workflows and device checks](docs/WORKFLOWS.md)
+[Watch the narrated walkthrough (3:51)](docs/walkthrough/guide.mp4) · [Try one easy task](docs/walkthrough/README.md#try-this-first) · [Setup and steps](docs/walkthrough/README.md#what-you-need) · [Transcript](docs/walkthrough/transcript.md) · [Workflows and device checks](docs/WORKFLOWS.md)
 
-Start at the beginning to run the project from source. If the app is already open, jump to **0:26**. At **1:40**, the video switches to a silent reference for guests, returns and recovery. If playback is unavailable, download the MP4 and open it locally. English captions are included in the video and [available separately](docs/walkthrough/captions.vtt).
+Setup starts at **00:13**. Compare phones at **00:34** or follow a pickup at **01:03**. See customer sign-up at **02:36**, recovery at **03:11** and staff setup at **03:26**. The video switches to written steps at **01:48** for guest receipts, returns and accounts.
+
+If the video does not play here, download it and open it locally. You can turn on the English captions or [download them separately](docs/walkthrough/captions.vtt).
 
 ## First visit
 
@@ -69,7 +71,7 @@ Use two separate browser profiles pointed at this store. The customer and staff 
    node server/staff.js grant counter
    ```
 
-3. Reload the store, sign back in and open **Account → Store operations**. Use the refresh button to see changes from the other browser. Staff cannot process their own orders or demos.
+3. Reload the store, sign back in and open **Your username → Store operations**. Use the refresh button to see changes from the other browser. Staff cannot process their own orders or demos.
 4. In the customer browser, place a pickup order. In **Orders**, the staff member selects **Ready for pickup**. The customer opens **Orders → Refresh orders** and shares the six-digit collection code. Enter it in the staff queue and choose **Confirm pickup**. Preparing a reservation keeps its original deadline. Cancellation and expiry return the held stock once. Completed pickups consume the reserved units.
 5. For a delivery, staff select **Ship order** and confirm dispatch. The customer sees a simulated tracking reference. Choose **Mark delivered** and confirm delivery to finish. A dispatched shipment cannot be cancelled or restored to inventory. No address, carrier or payment service is used.
 
@@ -125,7 +127,7 @@ The illustrations are local SVGs. The browser bundle includes the [Vue and Lucid
 
 ## Close a demo customer account
 
-Open **Account → Close my account**. Supply the current password and confirm permanent closure. Finish or cancel outstanding orders and visits first. Active returns and unused return rights also block closure. Staff accounts stay under operator control.
+Open **Your username → Close my account**. Supply the current password and confirm permanent closure. Finish or cancel outstanding orders and visits first. Active returns and unused return rights also block closure. Staff accounts stay under operator control.
 
 The server removes the username, password verifier, reset codes, sessions and published reviews. Historical activity stays linked to a random internal identifier. Registering the same name creates a different account. Local selections are removed from the current browser when storage is available. Close other tabs and clear site data on other devices separately. Operators must manage backups, record retention and access requests before using real customer data.
 

@@ -2,6 +2,8 @@
 
 [Start with one easy task](walkthrough/README.md#try-this-first) · [Follow the video step by step](walkthrough/README.md)
 
+Customers can follow a demo at **00:53** and a pickup at **01:03**. Staff hand over an order at **01:36**. Guest checkout starts at **01:48** and returns at **02:12**. For accounts, see sign-up at **02:36**, sign-out at **02:56**, sign-in at **03:06**, recovery at **03:11** and staff access at **03:26**.
+
 Use [Start](../README.md#start) to run the demo, then open [the catalog](http://127.0.0.1:4182/). Use fictional accounts. All shopping, shipments and store visits are simulated. No payment, address or real appointment is required.
 
 ## Choose a role
@@ -30,7 +32,7 @@ To preserve one receipt before natural expiry, open **Orders → Keep this recei
 
 ## Practice both sides of an order
 
-Register `counter` in the staff profile. In another terminal, the operator runs `node server/staff.js grant counter`. Sign in again and choose **Account → Store operations**. Use **Refresh staff queue** and the customer’s **Refresh orders** after each change. Staff cannot process their own records.
+Register `counter` in the staff profile. In another terminal, the operator runs `node server/staff.js grant counter`. Sign in again and choose **Your username → Store operations**. Use **Refresh staff queue** and the customer’s **Refresh orders** after each change. Staff cannot process their own records.
 
 | Task | Staff actions | Expected customer result |
 | --- | --- | --- |
@@ -45,7 +47,7 @@ For returns, choose **Orders → Start a return** within 14 days of collection o
 
 - Register a 3–32 character username and a unique 10–128 character test password. For **Forgot password?**, the operator verifies the account owner independently, then runs `node server/recovery.js`. Enter the username at the prompt. Privately share the one-time code. Reset within ten minutes using a different password, then sign in again. Resetting ends previous sessions.
 - Run `node server/staff.js revoke counter` when staff access is no longer needed. Role changes invalidate sessions. Use the same `STORE_DB` as the server for all commands.
-- Members can use **Account → Close my account** after resolving orders, visits, returns and eligible return windows. Enter the current password and confirm permanent closure. Historical records retain an internal identifier. Staff access requires operator review.
+- Members can use **Your username → Close my account** after resolving orders, visits, returns and eligible return windows. Enter the current password and confirm permanent closure. Historical records retain an internal identifier. Staff access requires operator review.
 - Never publish credentials, recovery or collection codes, or the local SQLite database. Browser selections and the database have separate lifetimes. See [data and scope](../README.md#data-and-scope).
 
 ## Automated coverage

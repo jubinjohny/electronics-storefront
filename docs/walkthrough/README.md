@@ -1,10 +1,16 @@
 # Device Catalog walkthrough
 
-[Watch or download the video](guide.mp4) · 2:28 · [Project instructions](../../README.md)
+[Watch or download the video](guide.mp4) · 3:51 · [Project instructions](../../README.md)
 
-Compare two phones. Pick one and try a pretend pickup. There is no charge. The video has spoken English and optional captions. The final reference chapters from **01:40** are silent. If the app is already open, start watching at **0:26**.
+[Transcript and written steps](transcript.md) · [English captions](captions.vtt) · [Workflows and device checks](../WORKFLOWS.md)
 
-[Transcript and reference text](transcript.md) · [English captions](captions.vtt) · [Workflows and device checks](../WORKFLOWS.md)
+## 00:00 · From search to pickup
+
+Compare phones and try a store demo. Customers reserve items and staff check each pickup and return. You can compare devices without an account, try a guest reservation or register to keep your history. This practice store takes no payment.
+
+Setup starts at **00:13**. Compare phones at **00:34** or follow a pickup at **01:03**. See customer sign-up at **02:36**, recovery at **03:11** and staff setup at **03:26**.
+
+English narration continues until **01:48**. The remaining steps are silent. Pause as needed to follow along.
 
 ## Try this first
 
@@ -30,9 +36,9 @@ The ZIP contains the project files. Your browser may remember earlier choices. U
 
 [Node.js 24](https://nodejs.org/en/download) or newer with npm and a browser.
 
-This is a practice shop. No money changes hands. Use a second account for staff actions.
+Use separate customer and staff accounts for the two sides of the example.
 
-## 00:05 · Open a fresh copy
+## 00:13 · Open a fresh copy
 
 On GitHub, select Code, then Download ZIP. Unzip it. Open a terminal in the folder with package.json.
 
@@ -48,7 +54,7 @@ The last command keeps running. Leave it open. Open the web address in a browser
 - 02 · Download ZIP
 - 03 · Extract and open folder
 
-## 00:15 · Start the app
+## 00:23 · Start the app
 
 Install Node.js 24 with npm. Run the first two lines one at a time. Keep the window open. Open the web address in your browser.
 
@@ -59,31 +65,31 @@ npm start
 
 Open [the local app](http://127.0.0.1:4182/).
 
-## 00:26 · Pick two phones
+## 00:34 · Pick two phones
 
 Find Camera Phone and Travel Phone. Tick Compare on each. Choose Compare to see the phones side by side.
 
-## 00:35 · Compare the specs
+## 00:43 · Compare the specs
 
-Compare price, storage and stock. Close the panel. Open Account and create a practice customer account.
+Compare price, storage and stock. Close the panel. Open **Account** and create a practice customer account. For the sign-up form, see **02:36**.
 
-## 00:45 · Book a demo
+## 00:53 · Book a demo
 
 Open Camera Phone and choose a time under Book a store demo. Check the time zone, then select Confirm visit.
 
 The visit appears in **Orders**. This only books time to see the phone. To set a phone aside, follow the next step.
 
-## 00:55 · Reserve for pickup
+## 01:03 · Reserve for pickup
 
 Close Orders. On Camera Phone choose Add to cart. Open Cart. Check the number of phones, pick Pickup and choose Confirm reservation.
 
 The video uses two Camera Phones at $899 each. If you chose just one, your total will be lower.
 
-## 01:05 · Find your receipt
+## 01:13 · Find your receipt
 
 In Orders, find the visit and the order. They are separate. Check when to pick up the phone. Keep any guest codes private.
 
-## 01:16 · Set up staff access
+## 01:24 · Set up staff access
 
 Create counter in another browser profile. Run this command in a second terminal. Reload the shop and sign in again.
 
@@ -91,17 +97,17 @@ Create counter in another browser profile. Run this command in a second terminal
 node server/staff.js grant counter
 ~~~
 
-## 01:28 · Hand over the order
+## 01:36 · Hand over the order
 
-In Account, open Store operations. Mark the order Ready for pickup. Ask the customer to refresh Orders. Check their six digits before Confirm pickup.
+Choose your username, then **Store operations**. Mark the order Ready for pickup. Ask the customer to refresh Orders. Check their six digits before Confirm pickup.
 
 If a new order is missing, refresh the staff list. Use a second browser profile to keep the customer signed in.
 
-## On-screen reference
+## On-screen steps
 
-These last chapters have no voice. Pause the video to read each step.
+Pause the video to follow the written instructions for guest receipts, returns and accounts.
 
-## 01:40 · Skip registration
+## 01:48 · Skip registration
 
 Choose Confirm as guest. Guest access lasts seven days. To keep your history, register in the same browser before it ends.
 
@@ -109,7 +115,7 @@ Choose Confirm as guest. Guest access lasts seven days. To keep your history, re
 - Session · 7 days
 - Keep history · Register here
 
-## 01:52 · Keep a receipt
+## 02:00 · Keep a receipt
 
 Before guest access ends, save a private receipt code in Orders. After access ends and you get your item, use the code within its 30 days.
 
@@ -119,7 +125,7 @@ Choose **Keep this receipt after guest access ends** and save the code privately
 - Recovery code · 30 days
 - After guest access ends · Recover a guest receipt
 
-## 02:04 · Start a return
+## 02:12 · Start a return
 
 After pickup or delivery, choose Start a return within 14 days. Enter the device, quantity and reason. Staff match the code and inspect the items under Returns.
 
@@ -127,13 +133,55 @@ After pickup or delivery, choose Start a return within 14 days. Enter the device
 - Staff · Review return
 - Deadline · 14 days
 
-## 02:16 · Recover access
+## 02:24 · Recover access
 
 Verify the account owner independently. Run the command and enter their username. Share the code privately. The customer uses Forgot password? on the sign-in screen.
 
 ~~~sh
 node server/recovery.js
 ~~~
+
+## 02:36 · Open the account form
+
+For a new customer, open **Account → Create an account**. Choose a username with 3–32 letters, digits, dots, dashes or underscores. Use a unique test password of 10–128 characters. If you already registered, choose **Already registered? Sign in**.
+
+## 02:46 · Create a customer
+
+The example uses `visitor`. Enter your test username and password and choose **Create account**. Look for your username at the top. If it is taken, pick another or sign in with the existing account.
+
+## 02:56 · Sign out
+
+Choose your name at the top. **Orders and visits** opens your activity. Return to your name and choose **Sign out**. The top bar shows **Account** again.
+
+## 03:06 · Return to your account
+
+Open **Account**. Enter your username and password and choose **Sign in**. Check the name at the top before making a booking.
+
+## 03:11 · Ask for a reset
+
+While signed out, choose **Account → Forgot password?**. Ask the local operator to verify your identity. Keep the private code out of screenshots.
+
+## 03:16 · Reset the password
+
+In a private terminal in the project folder, the operator runs `node server/recovery.js` using the same database as the server and enters the verified username. Use the one-time code within ten minutes. Enter your username and the code, type a different password in both password fields, then select **Reset password**. Earlier sessions end. Sign in with the new password.
+
+## 03:26 · Create a staff account
+
+Open a separate browser profile so the customer can stay signed in. Choose **Account → Create an account** and register **counter** with its own password. This starts as a customer account. Sign out. If you made this account earlier, skip registration.
+
+## 03:36 · Grant staff access
+
+Only the local operator can grant access. In the project folder, use the same database as the server. Skip this step if access was granted earlier.
+
+~~~sh
+node server/staff.js grant counter
+~~~
+
+Reload the page, open **Account** and sign in as **counter**.
+
+## 03:41 · Open the staff desk
+
+Choose **counter → Store operations** and refresh the queue. The account example starts with an empty queue. Use the other profile for customer actions. Staff cannot handle their own requests.
 
 ## Stop and restart
 
